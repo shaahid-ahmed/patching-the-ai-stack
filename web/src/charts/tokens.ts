@@ -48,6 +48,7 @@ export const chrome = () => ({
   dim: token("--color-mark-dim"),
   annotation: token("--color-annotation"),
   surface: token("--color-surface"),
+  raised: token("--color-surface-raised"),
   text: token("--color-text"),
   textSecondary: token("--color-text-secondary"),
 });

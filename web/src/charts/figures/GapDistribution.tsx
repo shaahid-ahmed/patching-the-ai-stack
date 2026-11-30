@@ -148,7 +148,7 @@ export function GapDistribution({ data }: { data: FigureQ3 }) {
                     y={bandTop}
                     width={geometry.scale(data.box.q3) - geometry.scale(data.box.q1)}
                     height={bandHeight}
-                    fill={colors!.surface}
+                    fill={colors!.raised}
                     stroke={colors!.grid}
                   />
                 ) : null}
@@ -177,7 +177,7 @@ export function GapDistribution({ data }: { data: FigureQ3 }) {
                         y={bandTop}
                         width={STUB}
                         height={bandHeight}
-                        fill={colors!.surface}
+                        fill={colors!.raised}
                         stroke={colors!.grid}
                         strokeDasharray="2 2"
                       />

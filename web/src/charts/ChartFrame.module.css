@@ -1,6 +1,13 @@
+/* Every figure sits on a slightly lighter band than the prose around it. The
+ * band runs the full width of the screen: the shadow paints it past the frame
+ * and the clip stops it spilling above and below, without adding any scroll. */
 .frame {
   margin-block: calc(var(--rhythm) * 1.6);
   max-inline-size: none;
+  padding-block: calc(var(--rhythm) * 1.2);
+  background: var(--color-surface);
+  box-shadow: 0 0 0 100vmax var(--color-surface);
+  clip-path: inset(0 -100vmax);
 }
 
 .head {

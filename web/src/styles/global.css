@@ -206,7 +206,10 @@ svg text {
 
 .chart-key-swatch--mine { background: var(--color-gap-before); }
 .chart-key-swatch--mine-late { background: var(--color-gap-after); }
-.chart-key-swatch--others { background: var(--color-baseline); }
+.chart-key-swatch--others {
+  background: var(--color-mark-neutral);
+  opacity: 0.7;
+}
 
 /* Line keys: a short rule in the mark's own colour and style. */
 .chart-key-swatch--before,
