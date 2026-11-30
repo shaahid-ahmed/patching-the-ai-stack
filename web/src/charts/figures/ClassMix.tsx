@@ -324,7 +324,8 @@ export function ClassMix({ data }: { data: FigureQ2 }) {
                         fill={ghost}
                         fillOpacity={0.28}
                         // The outline is what makes the reference visible.
-                        stroke={colors!.baseline}
+                        stroke={colors!.neutral}
+                        strokeOpacity={0.75}
                         rx={2}
                       >
                         <title>{`All packages: ${percent(row.overallShare, 1)}`}</title>

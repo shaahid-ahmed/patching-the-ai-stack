@@ -67,7 +67,7 @@ export function GapComparison({ data }: { data: PackageDetail }) {
   const colors = ready ? chrome() : null;
   const before = ready ? token("--color-gap-before") : "";
   const after = ready ? token("--color-gap-after") : "";
-  const backdropInk = ready ? token("--color-baseline") : "";
+  const backdropInk = ready ? token("--color-mark-neutral") : "";
 
   const margin = { top: 14, right: 16, bottom: 32, left: 16 };
   const plotWidth = Math.max(0, width - margin.left - margin.right);
@@ -164,6 +164,7 @@ export function GapComparison({ data }: { data: PackageDetail }) {
                   cy={plotHeight / 2 + jitter(point.id, plotHeight * 0.75)}
                   r={2.5}
                   fill={backdropInk}
+                  opacity={0.7}
                 />
               ))}
 
