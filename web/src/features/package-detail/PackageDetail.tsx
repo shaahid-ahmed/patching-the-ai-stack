@@ -1,5 +1,6 @@
 import { Link, useLoaderData } from "react-router";
 
+import { useDocumentTitle } from "@/app/useDocumentTitle";
 import { categoryColor, severityColor } from "@/charts/tokens";
 import { packageNames } from "@/data/client";
 import type { PackageDetail as PackageDetailData, Severity } from "@/data/types";
@@ -44,6 +45,7 @@ function Breakdown({
 
 export function PackageDetail() {
   const data = useLoaderData() as PackageDetailData;
+  useDocumentTitle(data.package);
 
   const index = packageNames.indexOf(data.package);
   const previous = index > 0 ? packageNames[index - 1] : undefined;
@@ -62,7 +64,9 @@ export function PackageDetail() {
       : null;
 
   return (
-    <div className={styles.page}>
+    // Keyed by package so an opened table or record does not follow the reader
+    // to the next one.
+    <div className={styles.page} key={data.package}>
       <div className={styles.inner}>
         <header>
           <p className={styles.eyebrow}>{data.categoryLabel}</p>

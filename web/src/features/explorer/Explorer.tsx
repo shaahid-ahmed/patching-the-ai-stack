@@ -4,23 +4,26 @@
  * there is no virtualization, no index and no state library here. The URL is
  * the state; this component only reads it and renders.
  */
-import { useCallback, useMemo, useState } from "react";
-import { useLoaderData } from "react-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLoaderData, useLocation, useNavigate } from "react-router";
 
+import { useDocumentTitle } from "@/app/useDocumentTitle";
 import type { AdvisoryIndex } from "@/data/types";
 import { count } from "@/lib/format";
+import { findRow, rowKey } from "@/lib/rowKey";
 
 import { applyFilters, facetCounts, groupRows, sortRows } from "./filter";
 import { EmptyState } from "./EmptyState";
 import { FilterPanel } from "./FilterPanel";
 import { FilterSheet } from "./FilterSheet";
 import { GapStrip } from "./GapStrip";
-import { GROUP_LABELS, SORT_LABELS } from "./facetLabels";
+import { DIRECTION_LABELS, GROUP_LABELS, SORT_LABELS } from "./facetLabels";
 import { ResultTable } from "./ResultTable";
 import { SummaryStrip } from "./SummaryStrip";
 import {
   activeFilterCount,
   hasActiveFilters,
+  serializeFilters,
   type Filters,
   type GroupKey,
   type SortKey,
@@ -28,13 +31,26 @@ import {
 import { useFilters } from "./useFilters";
 import styles from "./Explorer.module.css";
 
+type CopyState = "idle" | "copied" | "failed";
+
 export function Explorer() {
   const index = useLoaderData() as AdvisoryIndex;
   const { filters, update, toggle, clearFacet, reset, commit } = useFilters();
+  const location = useLocation();
+  const navigate = useNavigate();
 
-  const [sheetOpen, setSheetOpen] = useState(false);
+  // The phone filter sheet is a history entry, so Back closes it rather than
+  // leaving the explorer.
+  const sheetOpen = Boolean(
+    (location.state as { filterSheet?: boolean } | null)?.filterSheet,
+  );
+  const pending = useRef<Filters | null>(null);
+  useDocumentTitle("Explore advisories");
+
   const [collapsed, setCollapsed] = useState<string[]>([]);
-  const [copied, setCopied] = useState(false);
+  const [copy, setCopy] = useState<CopyState>("idle");
+  /** A record picked on the strip, waiting to be scrolled to. */
+  const [reveal, setReveal] = useState<string | null>(null);
 
   const categoryLabels = useMemo(
     () =>
@@ -64,6 +80,39 @@ export function Explorer() {
     [index.rows, filters],
   );
 
+  const selectedRow = findRow(sorted, filters.selected);
+  const selected = selectedRow ? rowKey(selectedRow) : null;
+
+  const select = useCallback(
+    (key: string | null) => update({ selected: key }),
+    [update],
+  );
+
+  const selectFromStrip = useCallback(
+    (key: string | null) => {
+      select(key);
+      setReveal(key);
+      // The record may sit inside a collapsed group.
+      const holder = groups.find((group) =>
+        group.rows.some((row) => rowKey(row) === key),
+      );
+      if (holder) {
+        setCollapsed((current) => current.filter((entry) => entry !== holder.key));
+      }
+    },
+    [groups, select],
+  );
+
+  // A dot opens a record that may be thousands of pixels away: go to it.
+  useEffect(() => {
+    if (!reveal || reveal !== selected) return;
+    const row = document.querySelector(`[data-row-key="${CSS.escape(reveal)}"]`);
+    if (!row) return;
+    row.scrollIntoView({ block: "start" });
+    row.querySelector("button")?.focus({ preventScroll: true });
+    setReveal(null);
+  }, [reveal, selected, collapsed]);
+
   const onSort = useCallback(
     (key: SortKey) => {
       // Clicking the active column flips it; a new column starts descending,
@@ -78,18 +127,38 @@ export function Explorer() {
   );
 
   const onCopyLink = useCallback(async () => {
-    // A push, not a replace: this is the one view worth a history entry.
-    commit(filters, true);
+    // The address bar already holds this view, so copying adds no history.
     try {
       await navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      setCopy("copied");
     } catch {
-      // Clipboard permission can be refused; the URL bar now holds the view
-      // regardless, which is the part that matters.
-      setCopied(false);
+      setCopy("failed");
     }
-  }, [commit, filters]);
+  }, []);
+
+  useEffect(() => {
+    if (copy === "idle") return;
+    const timer = window.setTimeout(
+      () => setCopy("idle"),
+      copy === "failed" ? 6000 : 2000,
+    );
+    return () => window.clearTimeout(timer);
+  }, [copy]);
+
+  const openSheet = () =>
+    navigate(
+      { search: location.search },
+      { state: { filterSheet: true }, replace: false, preventScrollReset: true },
+    );
+
+  // Apply only once the sheet's history entry is gone, so one Back from the
+  // results leaves the explorer, as it did before the sheet was opened.
+  useEffect(() => {
+    if (sheetOpen || !pending.current) return;
+    const next = pending.current;
+    pending.current = null;
+    commit(next);
+  }, [sheetOpen, commit]);
 
   const onToggleGroup = useCallback((key: string) => {
     setCollapsed((current) =>
@@ -100,6 +169,7 @@ export function Explorer() {
   }, []);
 
   const active = activeFilterCount(filters);
+  const directionLabel = DIRECTION_LABELS[filters.sort][filters.direction];
 
   return (
     <div className={styles.page}>
@@ -128,52 +198,72 @@ export function Explorer() {
 
         <section className={styles.results} aria-label="Results">
           <div className={styles.toolbar}>
-            <button
-              type="button"
-              className={styles.filterButton}
-              onClick={() => setSheetOpen(true)}
-            >
-              Filter{active > 0 ? ` (${active})` : ""}
-            </button>
-
-            <label className={styles.control}>
-              <span>Sort</span>
-              <select
-                value={filters.sort}
-                onChange={(event) => onSort(event.target.value as SortKey)}
+            {/* Stays on screen while a phone scrolls the results. */}
+            <div className={styles.primary}>
+              <button
+                type="button"
+                className={styles.filterButton}
+                onClick={openSheet}
               >
-                {Object.entries(SORT_LABELS).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                Filter{active > 0 ? ` (${active})` : ""}
+              </button>
 
-            <label className={styles.control}>
-              <span>Group by</span>
-              <select
-                value={filters.group}
-                onChange={(event) => {
-                  setCollapsed([]);
-                  update({ group: event.target.value as GroupKey });
-                }}
+              <label className={styles.control}>
+                <span>Sort</span>
+                <select
+                  value={filters.sort}
+                  onChange={(event) => onSort(event.target.value as SortKey)}
+                >
+                  {Object.entries(SORT_LABELS).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <button
+                type="button"
+                className={styles.direction}
+                aria-label={`Order: ${directionLabel}. Reverse it`}
+                onClick={() => onSort(filters.sort)}
               >
-                {Object.entries(GROUP_LABELS).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                {directionLabel}
+              </button>
+            </div>
 
-            <button
-              type="button"
-              className={styles.copy}
-              onClick={() => void onCopyLink()}
-            >
-              {copied ? "Link copied" : "Copy link to this view"}
-            </button>
+            <div className={styles.secondary}>
+              <label className={styles.control}>
+                <span>Group by</span>
+                <select
+                  value={filters.group}
+                  onChange={(event) => {
+                    setCollapsed([]);
+                    update({ group: event.target.value as GroupKey });
+                  }}
+                >
+                  {Object.entries(GROUP_LABELS).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <button
+                type="button"
+                className={styles.copy}
+                onClick={() => void onCopyLink()}
+              >
+                {copy === "copied" ? "Link copied" : "Copy link to this view"}
+              </button>
+
+              <span className={styles.copyStatus} role="status">
+                {copy === "failed"
+                  ? "Couldn't copy. Copy the address from the address bar."
+                  : ""}
+              </span>
+            </div>
           </div>
 
           <SummaryStrip
@@ -186,8 +276,8 @@ export function Explorer() {
             <>
               <GapStrip
                 rows={sorted}
-                selected={filters.selected}
-                onSelect={(id) => update({ selected: id })}
+                selected={selected}
+                onSelect={selectFromStrip}
               />
               <ResultTable
                 rows={sorted}
@@ -195,10 +285,11 @@ export function Explorer() {
                 grouped={filters.group !== "none"}
                 sort={filters.sort}
                 direction={filters.direction}
-                selected={filters.selected}
+                selected={selected}
                 collapsed={collapsed}
+                viewKey={serializeFilters({ ...filters, selected: null }).toString()}
                 onSort={onSort}
-                onSelect={(id) => update({ selected: id })}
+                onSelect={select}
                 onToggleGroup={onToggleGroup}
               />
             </>
@@ -217,10 +308,10 @@ export function Explorer() {
         <FilterSheet
           index={index}
           filters={filters}
-          onClose={() => setSheetOpen(false)}
+          onClose={() => navigate(-1)}
           onApply={(next) => {
-            commit(next);
-            setSheetOpen(false);
+            pending.current = next;
+            navigate(-1);
           }}
         />
       ) : null}

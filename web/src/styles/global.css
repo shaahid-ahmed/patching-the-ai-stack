@@ -2,6 +2,16 @@
  * needs a class name that is not an element or a document-wide concern, it
  * belongs in that component's own CSS module. */
 
+:root {
+  /* Height of the sticky site header; sticky and scrolled-to content clears it. */
+  --header-block-size: 3.625rem;
+}
+
+::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
 body {
   background: var(--color-page);
   color: var(--color-text);
@@ -185,6 +195,33 @@ svg text {
   block-size: 0.7rem;
   border-radius: 2px;
   flex: none;
+}
+
+.chart-key-swatch--dot { border-radius: 50%; }
+
+.chart-key-swatch--ring {
+  border-radius: 50%;
+  border: 2px solid var(--color-unpatched);
+}
+
+.chart-key-swatch--mine { background: var(--color-gap-before); }
+.chart-key-swatch--mine-late { background: var(--color-gap-after); }
+.chart-key-swatch--others { background: var(--color-baseline); }
+
+/* Line keys: a short rule in the mark's own colour and style. */
+.chart-key-swatch--before,
+.chart-key-swatch--after,
+.chart-key-swatch--median {
+  inline-size: 1.1rem;
+  block-size: 0;
+  border-radius: 0;
+  border-block-start: 2px solid var(--color-gap-before);
+}
+
+.chart-key-swatch--after { border-block-start-color: var(--color-gap-after); }
+
+.chart-key-swatch--median {
+  border-block-start: 2px dashed var(--color-reference);
 }
 
 .chart-key-swatch--hatched {

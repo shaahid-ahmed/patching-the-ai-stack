@@ -121,7 +121,9 @@ export function serializeFilters(filters: Filters): URLSearchParams {
   if (filters.fix !== DEFAULT_FILTERS.fix) put("fix", filters.fix);
   put("from", filters.yearFrom);
   put("to", filters.yearTo);
-  put("q", filters.query.trim());
+  // Not trimmed: the box shows this value, and trimming it would delete the
+  // space between two words as it is typed. Matching trims instead.
+  put("q", filters.query);
   if (filters.sort !== DEFAULT_FILTERS.sort) put("sort", filters.sort);
   if (filters.direction !== DEFAULT_FILTERS.direction) put("dir", filters.direction);
   if (filters.group !== DEFAULT_FILTERS.group) put("group", filters.group);

@@ -33,8 +33,8 @@
 
 .rail {
   position: sticky;
-  inset-block-start: 4.5rem;
-  max-block-size: calc(100dvh - 6rem);
+  inset-block-start: calc(var(--header-block-size) + 0.875rem);
+  max-block-size: calc(100dvh - var(--header-block-size) - 2.375rem);
   overflow-y: auto;
   padding-inline-end: 0.5rem;
 }
@@ -50,6 +50,35 @@
   font-family: var(--ff-ui);
   font-size: var(--t-caption);
 }
+
+.primary,
+.secondary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+.secondary { flex: 1; }
+
+.copyStatus { color: var(--color-text-secondary); }
+.copyStatus:empty { display: none; }
+
+.control select,
+.direction { min-block-size: 2rem; }
+
+.direction {
+  font: inherit;
+  font-size: var(--t-caption);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  color: var(--color-text-secondary);
+  padding: 0.3em 0.7em;
+  cursor: pointer;
+}
+
+.direction:hover { border-color: var(--color-border-strong); color: var(--color-text); }
 
 .control {
   display: inline-flex;
@@ -69,6 +98,7 @@
 }
 
 .control select:focus-visible,
+.direction:focus-visible,
 .copy:focus-visible,
 .filterButton:focus-visible {
   outline: 2px solid var(--color-focus);
@@ -92,7 +122,9 @@
 /* The rail is the filter surface on desktop; the button only exists below it. */
 .filterButton { display: none; }
 
-@media (max-width: 60rem) {
+/* Below this the rail would leave the table too narrow to read, so filters
+ * move into the sheet. */
+@media (max-width: 68rem) {
   .layout { grid-template-columns: minmax(0, 1fr); }
   .rail { display: none; }
 
@@ -110,4 +142,61 @@
   }
 
   .copy { margin-inline-start: 0; }
+}
+
+/* Records opened from the strip must clear whatever is stuck to the top. */
+.results :global([data-row-key]) {
+  scroll-margin-block-start: calc(var(--header-block-size) + 0.5rem);
+}
+
+/* The phone feed is long, so filter and sort stay with the reader. */
+@media (max-width: 44rem) {
+  .toolbar { display: contents; }
+
+  .primary {
+    position: sticky;
+    inset-block-start: var(--header-block-size);
+    z-index: 6;
+    gap: 0.5rem;
+    margin-inline: calc(-1 * clamp(1rem, 4vw, 3rem));
+    padding: 0.5rem clamp(1rem, 4vw, 3rem);
+    background: var(--color-page);
+    border-block-end: 1px solid var(--color-rule);
+    font-family: var(--ff-ui);
+    font-size: var(--t-caption);
+  }
+
+  /* One row, so the pinned bar costs as little of the screen as it can. The
+   * menu takes the spare width; its label stays for screen readers. */
+  .primary { flex-wrap: nowrap; }
+  .primary > * { flex: none; white-space: nowrap; }
+  .primary .control { flex: 1; min-inline-size: 0; }
+  .primary .control > span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .primary .control select { inline-size: 100%; min-inline-size: 0; }
+
+  .secondary {
+    margin-block: 0.75rem 0.85rem;
+    font-family: var(--ff-ui);
+    font-size: var(--t-caption);
+  }
+
+  .results :global([data-row-key]) {
+    scroll-margin-block-start: calc(var(--header-block-size) + 4.5rem);
+  }
+}
+
+@media (pointer: coarse) {
+  .filterButton,
+  .direction,
+  .copy,
+  .control select { min-block-size: 2.75rem; }
+
+  /* 16px keeps a phone from zooming the page when a menu is focused. */
+  .control select { font-size: var(--t-body-sm); }
 }

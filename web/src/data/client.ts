@@ -57,7 +57,10 @@ export const loadFigure = <K extends keyof FigureMap>(key: K) =>
   fetchJson<FigureMap[K]>(manifest.files.figures[key]);
 
 export function loadPackage(name: string): Promise<PackageDetail> {
-  const url = manifest.files.detail[name];
+  // Own keys only: "constructor" is not a package.
+  const url = Object.prototype.hasOwnProperty.call(manifest.files.detail, name)
+    ? manifest.files.detail[name]
+    : undefined;
   if (!url) {
     throw new Response(`No package named ${name}`, { status: 404 });
   }

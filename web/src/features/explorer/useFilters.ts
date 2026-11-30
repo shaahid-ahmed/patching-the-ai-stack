@@ -24,17 +24,17 @@ export function useFilters() {
   const filters = useMemo(() => parseFilters(params), [params]);
 
   const commit = useCallback(
-    (next: Filters, push = false) => {
-      // Ordinary control changes replace, so a reader who has nudged six
-      // checkboxes does not have to press back six times to leave. Only an
-      // explicit "copy this view" pushes an entry worth returning to.
-      setParams(serializeFilters(next), { replace: !push });
+    (next: Filters) => {
+      // Changes replace, so a reader who has nudged six checkboxes does not
+      // have to press back six times to leave. The scroll position stays put:
+      // opening a row or ticking a box is not a new page.
+      setParams(serializeFilters(next), { replace: true, preventScrollReset: true });
     },
     [setParams],
   );
 
   const update = useCallback(
-    (patch: Partial<Filters>, push = false) => commit({ ...filters, ...patch }, push),
+    (patch: Partial<Filters>) => commit({ ...filters, ...patch }),
     [commit, filters],
   );
 
@@ -52,12 +52,16 @@ export function useFilters() {
 
   const clearFacet = useCallback(
     (facet: keyof Filters) => {
+      if (facet === "yearFrom" || facet === "yearTo") {
+        update({ yearFrom: null, yearTo: null });
+        return;
+      }
       const blank =
         facet === "ai" || facet === "fix"
           ? "all"
           : facet === "query"
             ? ""
-            : facet === "yearFrom" || facet === "yearTo" || facet === "selected"
+            : facet === "selected"
               ? null
               : [];
       update({ [facet]: blank } as Partial<Filters>);

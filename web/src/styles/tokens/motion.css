@@ -18,7 +18,6 @@
   --ease-data: cubic-bezier(0.37, 0, 0.63, 1);
   --ease-micro: cubic-bezier(0.3, 0, 0.4, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
-  --ease-emphasis: cubic-bezier(0.34, 1.26, 0.64, 1); /* filter chip only */
 
   --stagger-mark: 12ms;
   --stagger-block: 60ms;
@@ -40,6 +39,5 @@
     --stagger-block: 0ms;
     --delay-tip-in: 0ms;
     --delay-tip-out: 0ms;
-    --ease-emphasis: var(--ease-out);
   }
 }

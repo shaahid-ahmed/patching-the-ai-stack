@@ -13,9 +13,29 @@ import { useChartSize, useIsNarrow } from "@/charts/useChartSize";
 import { loadFigure } from "@/data/client";
 import type { FigureQ3, PackageDetail } from "@/data/types";
 import { count, days, gapPhrase, NO_VALUE } from "@/lib/format";
+import { rowKey } from "@/lib/rowKey";
 
 const DOMAIN_LOW = -120;
 const DOMAIN_HIGH = 240;
+
+/** The headline claim. A larger gap means the fix shipped further ahead of the
+ *  advisory, so a median above the overall one is ahead, and a negative median
+ *  means the advisory typically came before there was any fix. */
+function headline(name: string, median: number | null, overall: number | null): string {
+  if (median === null) return `No ${name} advisory has a measurable gap`;
+  if (median < 0) {
+    return `${name}'s median advisory came ${days(Math.abs(median))} days before a fix existed`;
+  }
+  // Until the comparison data arrives there is nothing to compare against.
+  if (overall === null) return `${name}'s median gap is ${days(median)} days`;
+  if (median > overall) {
+    return `${name} patches ahead of the overall median, at ${days(median)} days`;
+  }
+  if (median < overall) {
+    return `${name} sits behind the overall median, at ${days(median)} days`;
+  }
+  return `${name} matches the overall median, at ${days(median)} days`;
+}
 
 function jitter(id: string, span: number): number {
   let hash = 0;
@@ -47,7 +67,7 @@ export function GapComparison({ data }: { data: PackageDetail }) {
   const colors = ready ? chrome() : null;
   const before = ready ? token("--color-gap-before") : "";
   const after = ready ? token("--color-gap-after") : "";
-  const dim = ready ? token("--color-mark-dim") : "";
+  const backdropInk = ready ? token("--color-baseline") : "";
 
   const margin = { top: 14, right: 16, bottom: 32, left: 16 };
   const plotWidth = Math.max(0, width - margin.left - margin.right);
@@ -88,17 +108,14 @@ export function GapComparison({ data }: { data: PackageDetail }) {
   const globalMedian = global?.summary.median ?? null;
   const ticks = niceTicks(DOMAIN_LOW, DOMAIN_HIGH, narrow ? 4 : 6);
 
+  // Values past either end are drawn on the edge. Say so wherever that happens.
+  const gaps = [...backdrop.map((p) => p.gap), ...mine.map((a) => a.gap as number)];
+  const clippedLow = gaps.some((gap) => gap < DOMAIN_LOW);
+  const clippedHigh = gaps.some((gap) => gap > DOMAIN_HIGH);
+
   return (
     <ChartFrame
-      title={
-        data.gap.median === null
-          ? `No ${data.package} advisory has a measurable gap`
-          : globalMedian !== null && data.gap.median > globalMedian
-            ? `${data.package} sits behind the overall median, at ${days(data.gap.median)} days`
-            : `${data.package} patches ahead of the overall median, at ${days(
-                data.gap.median,
-              )} days`
-      }
+      title={headline(data.package, data.gap.median, globalMedian)}
       subtitle={`${count(data.gap.n)} of ${count(
         data.counts.advisories,
       )} advisories have a measurable gap${
@@ -109,6 +126,28 @@ export function GapComparison({ data }: { data: PackageDetail }) {
       note="Faint marks are every advisory from the other fifteen packages, for comparison."
       table={table}
     >
+      <ul className="chart-key">
+        <li>
+          <span className="chart-key-swatch chart-key-swatch--dot chart-key-swatch--mine" />
+          {data.package}, fix first
+        </li>
+        {data.gap.negative > 0 ? (
+          <li>
+            <span className="chart-key-swatch chart-key-swatch--dot chart-key-swatch--mine-late" />
+            {data.package}, advisory first
+          </li>
+        ) : null}
+        <li>
+          <span className="chart-key-swatch chart-key-swatch--dot chart-key-swatch--others" />
+          other packages
+        </li>
+        {globalMedian !== null ? (
+          <li>
+            <span className="chart-key-swatch chart-key-swatch--median" />
+            overall median, {days(globalMedian)} days
+          </li>
+        ) : null}
+      </ul>
       <div ref={ref}>
         {ready ? (
           <svg
@@ -118,14 +157,13 @@ export function GapComparison({ data }: { data: PackageDetail }) {
             aria-label={`Fix-to-disclosure gap for ${data.package} against all packages`}
           >
             <g transform={`translate(${margin.left},${margin.top})`}>
-              {backdrop.map((point) => (
+              {backdrop.map((point, index) => (
                 <circle
-                  key={point.id}
+                  key={`${point.id}-${index}`}
                   cx={scale(point.gap)}
                   cy={plotHeight / 2 + jitter(point.id, plotHeight * 0.75)}
                   r={2.5}
-                  fill={dim}
-                  opacity={0.3}
+                  fill={backdropInk}
                 />
               ))}
 
@@ -153,7 +191,7 @@ export function GapComparison({ data }: { data: PackageDetail }) {
 
               {mine.map((advisory) => (
                 <circle
-                  key={advisory.id}
+                  key={rowKey(advisory)}
                   cx={scale(advisory.gap as number)}
                   cy={plotHeight / 2 + jitter(advisory.id, plotHeight * 0.62)}
                   r={4.5}
@@ -164,6 +202,23 @@ export function GapComparison({ data }: { data: PackageDetail }) {
                   <title>{`${advisory.id}, ${gapPhrase(advisory.gap)}`}</title>
                 </circle>
               ))}
+
+              {clippedLow ? (
+                <text x={0} y={0} className="chart-label" fill={colors!.textSecondary}>
+                  {`≤${DOMAIN_LOW}`}
+                </text>
+              ) : null}
+              {clippedHigh ? (
+                <text
+                  x={plotWidth}
+                  y={0}
+                  textAnchor="end"
+                  className="chart-label"
+                  fill={colors!.textSecondary}
+                >
+                  {`≥${DOMAIN_HIGH}`}
+                </text>
+              ) : null}
 
               <g transform={`translate(0,${plotHeight})`}>
                 <BottomAxis

@@ -7,10 +7,10 @@
  *  still applied, so an unticked value shows what it would add rather than a
  *  misleading zero.
  */
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import type { Facets } from "@/data/types";
-import { count, NO_VALUE } from "@/lib/format";
+import { count } from "@/lib/format";
 
 import type { FacetCounts } from "./filter";
 import { AI_LABELS } from "./facetLabels";
@@ -163,6 +163,53 @@ function RadioGroup<T extends string>({
   );
 }
 
+/** The free-text box.
+ *
+ * It keeps its own copy of the text. The URL updates a moment after each key,
+ * and binding the box straight to it threw the cursor to the end whenever a
+ * reader edited the middle of a query.
+ */
+function SearchBox({
+  id,
+  value,
+  onChange,
+}: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const [text, setText] = useState(value);
+  // Values typed here that the URL may still be catching up on.
+  const typed = useRef(new Set([value]));
+
+  useEffect(() => {
+    // Anything we did not type (Back, "Clear all filters") replaces the text.
+    if (!typed.current.has(value)) {
+      typed.current = new Set([value]);
+      setText(value);
+    }
+  }, [value]);
+
+  useEffect(() => {
+    if (value === text) typed.current = new Set([value]);
+  }, [value, text]);
+
+  return (
+    <input
+      id={id}
+      type="search"
+      className={styles.search}
+      placeholder="Package, CVE, CWE, summary"
+      value={text}
+      onChange={(event) => {
+        typed.current.add(event.target.value);
+        setText(event.target.value);
+        onChange(event.target.value);
+      }}
+    />
+  );
+}
+
 export function FilterPanel({
   facets,
   counts,
@@ -174,8 +221,16 @@ export function FilterPanel({
 }: Props) {
   const searchId = useId();
   const years = facets.years;
-  const firstYear = years[0];
-  const lastYear = years[years.length - 1];
+  // Each end only offers years that leave a range, keeping whatever is already
+  // chosen so a hand-edited link still shows its value.
+  const fromYears = years.filter(
+    (year) =>
+      filters.yearTo === null || year <= filters.yearTo || year === filters.yearFrom,
+  );
+  const toYears = years.filter(
+    (year) =>
+      filters.yearFrom === null || year >= filters.yearFrom || year === filters.yearTo,
+  );
 
   return (
     <div className={styles.panel}>
@@ -183,13 +238,10 @@ export function FilterPanel({
         <label className={styles.legend} htmlFor={`${idPrefix}-${searchId}`}>
           Search
         </label>
-        <input
+        <SearchBox
           id={`${idPrefix}-${searchId}`}
-          type="search"
-          className={styles.search}
-          placeholder="Package, CVE, CWE, summary"
           value={filters.query}
-          onChange={(event) => onUpdate({ query: event.target.value, selected: null })}
+          onChange={(query) => onUpdate({ query, selected: null })}
         />
       </div>
 
@@ -293,8 +345,8 @@ export function FilterPanel({
                 })
               }
             >
-              <option value="">{firstYear ?? NO_VALUE}</option>
-              {years.map((year) => (
+              <option value="">Any</option>
+              {fromYears.map((year) => (
                 <option key={year} value={year}>
                   {year}
                 </option>
@@ -312,8 +364,8 @@ export function FilterPanel({
                 })
               }
             >
-              <option value="">{lastYear ?? NO_VALUE}</option>
-              {years.map((year) => (
+              <option value="">Any</option>
+              {toYears.map((year) => (
                 <option key={year} value={year}>
                   {year}
                 </option>

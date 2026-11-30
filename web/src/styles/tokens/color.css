@@ -57,6 +57,9 @@
   --color-severity-medium: #9E6617;
   --color-severity-high: #E08831;
   --color-severity-critical: #FF7560;
+  /* Chip text on low (4.83) and medium (4.81). High and critical take the
+   * inverse ink. */
+  --color-severity-ink-light: #FFFFFF;
 
   /* Scale 2, package category. A single-hue lightness ladder, L* rising in
    * four steps. Four distinct hues cannot clear all three deficiency types at

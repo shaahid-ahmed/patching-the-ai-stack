@@ -63,10 +63,10 @@ const monthFormatter = new Intl.DateTimeFormat("en-GB", {
 });
 
 export const date = (iso: string | null) =>
-  iso ? dateFormatter.format(new Date(iso)) : ", ";
+  iso ? dateFormatter.format(new Date(iso)) : NO_VALUE;
 
 export const month = (iso: string | null) =>
-  iso ? monthFormatter.format(new Date(iso)) : ", ";
+  iso ? monthFormatter.format(new Date(iso)) : NO_VALUE;
 
 export const severityRank: Record<Severity, number> = {
   low: 0,
@@ -81,6 +81,10 @@ export function exploitProbability(value: number | null): string {
   if (value < 0.001) return "<0.1%";
   return `${(value * 100).toFixed(1)}%`;
 }
+
+/** "a" or "an" before a number as it is read aloud: "an 18.4-day head start". */
+export const article = (value: number) =>
+  /^(8|11(?!\d)|18(?!\d))/.test(String(value)) ? "an" : "a";
 
 export const titleCase = (value: string) =>
   value.charAt(0).toUpperCase() + value.slice(1);

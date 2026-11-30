@@ -26,10 +26,26 @@ export function EmptyState({ rows, filters, onClearFacet, onReset }: Props) {
   return (
     <div className={styles.wrap}>
       <h2 className={styles.heading}>Nothing matches all of those filters at once.</h2>
-      {culprit && label ? (
+      {filters.yearFrom !== null &&
+      filters.yearTo !== null &&
+      filters.yearFrom > filters.yearTo ? (
         <>
           <p className={styles.body}>
-            The <strong>{label}</strong> filter is doing most of the narrowing, lifting it brings back {count(culprit.removed)}{" "}
+            The published range starts in {filters.yearFrom} and ends in{" "}
+            {filters.yearTo}, so it contains no dates.
+          </p>
+          <button
+            type="button"
+            className={styles.action}
+            onClick={() => onClearFacet("yearFrom")}
+          >
+            Clear the year filter
+          </button>
+        </>
+      ) : culprit && label ? (
+        <>
+          <p className={styles.body}>
+            The <strong>{label}</strong> filter is doing most of the narrowing. Lifting it brings back {count(culprit.removed)}{" "}
             {culprit.removed === 1 ? "advisory" : "advisories"}.
           </p>
           <button
@@ -42,7 +58,7 @@ export function EmptyState({ rows, filters, onClearFacet, onReset }: Props) {
         </>
       ) : (
         <p className={styles.body}>
-          No single filter explains it, these constraints have no overlap in the
+          No single filter explains it; these constraints have no overlap in the
           data.
         </p>
       )}

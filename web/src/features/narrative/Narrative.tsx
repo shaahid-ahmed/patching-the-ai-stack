@@ -1,5 +1,6 @@
 import { Link, useLoaderData } from "react-router";
 
+import { useDocumentTitle } from "@/app/useDocumentTitle";
 import { ClassMix } from "@/charts/figures/ClassMix";
 import { GapDistribution } from "@/charts/figures/GapDistribution";
 import { GapOverTime } from "@/charts/figures/GapOverTime";
@@ -16,6 +17,7 @@ import type {
 } from "@/data/types";
 import {
   NO_VALUE,
+  article,
   count,
   days,
   month,
@@ -40,6 +42,7 @@ interface LoaderData {
 export function Narrative() {
   const { q1, q2, q3, q4, q5 } = useLoaderData() as LoaderData;
   const { counts, headline } = manifest;
+  useDocumentTitle();
 
   const negativeOfMeasurable = headline.negativeShareOfMeasurable;
   const oneIn = Math.round(1 / negativeOfMeasurable);
@@ -106,7 +109,7 @@ export function Narrative() {
             Across the sixteen libraries in this study, published security
             advisories went from {count(q1.growth.from_count ?? 0)} in the first
             quarter of {q1.growth.from_quarter?.slice(0, 4)} to{" "}
-            {count(q1.growth.to_count ?? 0)} in {q1.growth.to_quarter?.slice(0, 4)}{" "}, a {q1.growth.multiple}-fold rise. Some of that is real growth in
+            {count(q1.growth.to_count ?? 0)} in {q1.growth.to_quarter?.slice(0, 4)}, a {q1.growth.multiple}-fold rise. Some of that is real growth in
             the software itself: several of these projects barely existed in
             2022. Some of it is that more people are now looking, with better
             tools.
@@ -314,7 +317,7 @@ export function Narrative() {
             It is a reasonable guess that a project releasing every few days can
             get a security fix out faster than one releasing twice a year. The
             data leans that way and then refuses to commit: across the sixteen
-            packages, release cadence and patch head start correlate at Spearman
+            packages, release cadence and patch head start correlate at Spearman{" "}
             {`ρ = ${q4.test.rho?.toFixed(2)}, with p = ${q4.test.p_value?.toFixed(2)}.`}
           </p>
           <p>
@@ -355,7 +358,7 @@ export function Narrative() {
           <p>
             Everything above concerns advisories that were eventually fixed. The
             rest were not. {count(counts.withoutFix)} of{" "}
-            {count(counts.rows)} advisory-package rows ({" "}
+            {count(counts.rows)} advisory-package rows (
             {percent(q5.overall.estimate, 1)}, with a 95% interval of{" "}
             {percent(q5.overall.low, 1)} to {percent(q5.overall.high, 1)}) record
             no fixed release at all. For those, there is no gap to measure,
@@ -409,7 +412,7 @@ export function Narrative() {
               {month(manifest.observedThrough)}. It establishes that advisories
               against AI libraries are rising sharply, that most describe
               ordinary weaknesses in unusual places, and that the median user
-              gets a {days(headline.medianGap)}-day head start that one advisory
+              gets {article(headline.medianGap)} {days(headline.medianGap)}-day head start that one advisory
               in {oneIn} does not provide. It does not establish why, and with
               sixteen packages it cannot.
             </p>

@@ -38,7 +38,12 @@ const SHORT_LABEL: Record<string, string> = {
 const shortLabel = (value: string) => SHORT_LABEL[value] ?? value;
 
 const ROW_HEIGHT = 24;
+/** In a slim panel the label sits above its bar, so no class name is cut off. */
+const STACKED_ROW_HEIGHT = 40;
+/** The longest class name needs this much room to sit beside its bar. */
+const MIN_LABEL_WIDTH = 168;
 const PANEL_HEADER = 46;
+const PANEL_NOTE_LINE = 16;
 const AXIS_HEIGHT = 26;
 const AI_COLUMN = 34;
 const AI_GAP = 10;
@@ -51,6 +56,8 @@ interface PanelRow {
   overallShare: number | null;
   aiShare: number | null;
   aiCount: number;
+  /** Advisories in this class across every package: the AI counts' denominator. */
+  classTotal: number;
 }
 
 const CATEGORY_PANEL_ORDER: CategoryId[] = [
@@ -59,6 +66,13 @@ const CATEGORY_PANEL_ORDER: CategoryId[] = [
   "serving-and-web-tools",
   "agent-tools",
 ];
+
+const CATEGORY_LABEL: Record<CategoryId, string> = {
+  "model-libraries": "Model libraries",
+  "application-frameworks": "Application frameworks",
+  "serving-and-web-tools": "Serving and web tools",
+  "agent-tools": "Agent tools",
+};
 
 export function ClassMix({ data }: { data: FigureQ2 }) {
   const { ref, width, ready } = useChartSize(0.5, 200, 400);
@@ -85,22 +99,35 @@ export function ClassMix({ data }: { data: FigureQ2 }) {
   const rows = useMemo(() => {
     const ordered = [...data.classes].sort((a, b) => b.total - a.total);
     if (!narrow || ordered.length <= 7) return ordered;
-    const head = ordered.slice(0, 6);
-    const tail = ordered.slice(6);
+    const head = ordered.filter((c) => c.attack_class !== "other").slice(0, 6);
+    const tail = ordered.filter((c) => !head.includes(c));
+    const total = tail.reduce((sum, c) => sum + c.total, 0);
+    const aiSpecific = tail.reduce((sum, c) => sum + c.ai_specific, 0);
+    const byCategory = Object.fromEntries(
+      categories.map((c) => [
+        c.id,
+        tail.reduce((sum, row) => sum + row.by_category[c.id], 0),
+      ]),
+    ) as Record<CategoryId, number>;
+    // Every share is recomputed from the summed counts, with the same
+    // denominators the data uses. None may be carried over from one class.
     const folded = {
-      ...(tail[0] ?? ordered[0]!),
+      ...tail[0]!,
       attack_class: "other",
-      total: tail.reduce((sum, c) => sum + c.total, 0),
-      ai_specific: tail.reduce((sum, c) => sum + c.ai_specific, 0),
-      by_category: Object.fromEntries(
+      total,
+      share: total / data.total_rows,
+      ai_specific: aiSpecific,
+      ai_specific_share: total > 0 ? aiSpecific / total : null,
+      by_category: byCategory,
+      by_category_share: Object.fromEntries(
         categories.map((c) => [
           c.id,
-          tail.reduce((sum, row) => sum + row.by_category[c.id], 0),
+          c.total > 0 ? byCategory[c.id] / c.total : null,
         ]),
-      ) as Record<CategoryId, number>,
+      ) as Record<CategoryId, number | null>,
     };
     return [...head, folded];
-  }, [data.classes, narrow, categories]);
+  }, [data.classes, data.total_rows, narrow, categories]);
 
   /** One scale for every panel. A per-panel scale would make a 30% bar in a
    *  small category look like a 30% bar in a large one at a different length. */
@@ -122,7 +149,15 @@ export function ClassMix({ data }: { data: FigureQ2 }) {
   const panelWidth = ready
     ? Math.max(200, Math.floor((width - gutter * (columns - 1)) / columns))
     : 0;
-  const labelWidth = narrow ? 128 : Math.min(176, Math.max(120, panelWidth * 0.38));
+  // Scales with the reader's text size, which the labels follow.
+  const textScale = ready
+    ? parseFloat(getComputedStyle(document.documentElement).fontSize) / 16
+    : 1;
+  const stacked = narrow || panelWidth * 0.38 < MIN_LABEL_WIDTH * textScale;
+  const labelWidth = stacked ? 0 : Math.min(176 * textScale, panelWidth * 0.38);
+  const rowHeight = stacked ? STACKED_ROW_HEIGHT : ROW_HEIGHT;
+  // Vertical centre of the marks within a row.
+  const markCentre = stacked ? 27 : ROW_HEIGHT / 2;
   const barArea = Math.max(
     40,
     panelWidth - labelWidth - AI_COLUMN - AI_GAP - 36,
@@ -135,14 +170,14 @@ export function ClassMix({ data }: { data: FigureQ2 }) {
 
   const table: DataTable = {
     caption:
-      "Share of each category's advisories falling in each weakness class, with the all-package share for comparison.",
+      "Advisory count in each weakness class by category, with the class's all-package total and share, and its AI-specific count.",
     columns: [
       { key: "label", label: "Weakness class" },
       { key: "total", label: "All packages", numeric: true },
       { key: "overall", label: "Share of all", numeric: true },
       ...categories.map((category) => ({
         key: category.id,
-        label: category.id,
+        label: CATEGORY_LABEL[category.id],
         numeric: true,
       })),
       { key: "ai", label: "AI-specific", numeric: true },
@@ -159,20 +194,16 @@ export function ClassMix({ data }: { data: FigureQ2 }) {
   };
 
   const ticks = niceTicks(0, maxShare, narrow ? 2 : 4).filter((t) => t <= maxShare);
-  const panelHeight = PANEL_HEADER + rows.length * ROW_HEIGHT + AXIS_HEIGHT;
 
   const renderPanel = (category: { id: CategoryId; total: number }) => {
     const meta = data.ai_specific.by_category[category.id];
     const isSingleton = category.id === "agent-tools";
     const fill = ready ? categoryColor(category.id) : "";
-    const label =
-      category.id === "model-libraries"
-        ? "Model libraries"
-        : category.id === "application-frameworks"
-          ? "Application frameworks"
-          : category.id === "serving-and-web-tools"
-            ? "Serving and web tools"
-            : "Agent tools";
+    const label = CATEGORY_LABEL[category.id];
+    // The single-library note is too long for one line on a phone.
+    const wrapNote = stacked && isSingleton;
+    const header = PANEL_HEADER + (wrapNote ? PANEL_NOTE_LINE : 0);
+    const panelHeight = header + rows.length * rowHeight + AXIS_HEIGHT;
 
     const panelRows: PanelRow[] = rows.map((row) => ({
       attackClass: row.attack_class,
@@ -182,6 +213,7 @@ export function ClassMix({ data }: { data: FigureQ2 }) {
       overallShare: row.share,
       aiShare: row.ai_specific_share,
       aiCount: row.ai_specific,
+      classTotal: row.total,
     }));
 
     return (
@@ -203,22 +235,34 @@ export function ClassMix({ data }: { data: FigureQ2 }) {
         </text>
         <text x={0} y={32} className="chart-label" fill={colors!.textSecondary}>
           {isSingleton
-            ? `one library (mcp) · ${count(category.total)} advisories · counted, not rated`
+            ? `one library (mcp) · ${count(category.total)} advisories${
+                wrapNote ? "" : " · counted, not rated"
+              }`
             : `${count(category.total)} advisories · ${percent(meta.share, 0)} AI-specific`}
         </text>
+        {wrapNote ? (
+          <text
+            x={0}
+            y={32 + PANEL_NOTE_LINE}
+            className="chart-label"
+            fill={colors!.textSecondary}
+          >
+            counted, not rated
+          </text>
+        ) : null}
 
-        <g transform={`translate(0,${PANEL_HEADER})`}>
+        <g transform={`translate(0,${header})`}>
           {panelRows.map((row, rowIndex) => {
-            const y = rowIndex * ROW_HEIGHT;
-            const barY = y + ROW_HEIGHT / 2 - 7;
+            const y = rowIndex * rowHeight;
+            const barY = y + markCentre - 7;
             const x0 = labelWidth + AI_COLUMN + AI_GAP;
             return (
               <g key={row.attackClass}>
                 <text
-                  x={labelWidth - 10}
-                  y={y + ROW_HEIGHT / 2}
+                  x={stacked ? 0 : labelWidth - 10}
+                  y={y + (stacked ? 10 : markCentre)}
                   dy="0.32em"
-                  textAnchor="end"
+                  textAnchor={stacked ? "start" : "end"}
                   className="chart-label"
                   fill={colors!.textSecondary}
                 >
@@ -227,7 +271,7 @@ export function ClassMix({ data }: { data: FigureQ2 }) {
 
                 {/* AI-specific share for this class, folded in as a micro-bar
                     rather than promoted to a chart of its own. */}
-                <g transform={`translate(${labelWidth + 4},${barY + 3})`}>
+                <g transform={`translate(${labelWidth + (stacked ? 0 : 4)},${barY + 3})`}>
                   <rect
                     width={AI_COLUMN - 8}
                     height={8}
@@ -240,9 +284,9 @@ export function ClassMix({ data }: { data: FigureQ2 }) {
                     fill={aiColor}
                     rx={1}
                   >
-                    <title>{`${row.aiCount} of ${
-                      panelRows.find((r) => r.attackClass === row.attackClass)?.count ?? 0
-                    } flagged AI-specific across all packages (${percent(
+                    <title>{`${count(row.aiCount)} of ${count(
+                      row.classTotal,
+                    )} flagged AI-specific across all packages (${percent(
                       row.aiShare,
                       0,
                     )})`}</title>
@@ -256,7 +300,7 @@ export function ClassMix({ data }: { data: FigureQ2 }) {
                       <circle
                         key={dotIndex}
                         cx={6 + dotIndex * 13}
-                        cy={y + ROW_HEIGHT / 2}
+                        cy={y + markCentre}
                         r={inView ? 4 : 0}
                         fill={fill}
                         style={{
@@ -278,7 +322,9 @@ export function ClassMix({ data }: { data: FigureQ2 }) {
                         width={xScale(row.overallShare ?? 0)}
                         height={20}
                         fill={ghost}
-                        opacity={0.28}
+                        fillOpacity={0.28}
+                        // The outline is what makes the reference visible.
+                        stroke={colors!.baseline}
                         rx={2}
                       >
                         <title>{`All packages: ${percent(row.overallShare, 1)}`}</title>
@@ -304,7 +350,7 @@ export function ClassMix({ data }: { data: FigureQ2 }) {
                       {row.count > 0 && row.count < 3 ? (
                         <text
                           x={xScale(row.share ?? 0) + 6}
-                          y={y + ROW_HEIGHT / 2}
+                          y={y + markCentre}
                           dy="0.32em"
                           className="chart-label"
                           fill={colors!.textSecondary}
@@ -320,7 +366,7 @@ export function ClassMix({ data }: { data: FigureQ2 }) {
           })}
 
           {!isSingleton ? (
-            <g transform={`translate(${labelWidth + AI_COLUMN + AI_GAP},${rows.length * ROW_HEIGHT})`}>
+            <g transform={`translate(${labelWidth + AI_COLUMN + AI_GAP},${rows.length * rowHeight})`}>
               <line
                 x1={0}
                 x2={barArea}
@@ -346,7 +392,7 @@ export function ClassMix({ data }: { data: FigureQ2 }) {
 
   return (
     <ChartFrame
-      title="The weaknesses are mostly ordinary software bugs, unsafe model loading is the exception"
+      title="The weaknesses are mostly ordinary software bugs; unsafe model loading is the exception"
       subtitle={`Share of each category's advisories by weakness class · ${count(
         data.total_rows,
       )} advisory-package rows · ${count(data.ai_specific.true)} flagged AI-specific`}

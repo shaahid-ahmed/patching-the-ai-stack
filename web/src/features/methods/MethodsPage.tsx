@@ -6,6 +6,7 @@
  */
 import { useLoaderData } from "react-router";
 
+import { useDocumentTitle } from "@/app/useDocumentTitle";
 import type { Limitation, Methods } from "@/data/types";
 import { count, date, days, percent, NO_VALUE } from "@/lib/format";
 
@@ -27,34 +28,34 @@ function LimitationSection({ limitation }: { limitation: Limitation }) {
 
       {limitation.examples && limitation.examples.length > 0 ? (
         <div className={styles.tableWrap}>
-        <table className={styles.table}>
+        <table className={styles.table} role="table">
           <caption>
             All {count(limitation.examples.length)} flagged values, largest gap
             first.
           </caption>
-          <thead>
-            <tr>
-              <th scope="col">Advisory</th>
-              <th scope="col">Package</th>
-              <th scope="col" className={styles.num}>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">Advisory</th>
+              <th scope="col" role="columnheader">Package</th>
+              <th scope="col" role="columnheader" className={styles.num}>
                 Gap, days
               </th>
-              <th scope="col">Summary</th>
+              <th scope="col" role="columnheader">Summary</th>
             </tr>
           </thead>
-          <tbody>
-            {limitation.examples.map((example) => (
-              <tr key={example.id}>
-                <td>
+          <tbody role="rowgroup">
+            {limitation.examples.map((example, index) => (
+              <tr key={`${example.id}-${index}`} role="row">
+                <td role="cell">
                   <code>{example.id}</code>
                 </td>
-                <td>
+                <td role="cell">
                   <code>{example.package}</code>
                 </td>
-                <td className={styles.num}>
+                <td role="cell" className={styles.num} data-label="Gap, days">
                   {example.gap === null ? NO_VALUE : days(Math.round(example.gap))}
                 </td>
-                <td>{example.summary}</td>
+                <td role="cell">{example.summary}</td>
               </tr>
             ))}
           </tbody>
@@ -68,6 +69,7 @@ function LimitationSection({ limitation }: { limitation: Limitation }) {
 export function MethodsPage() {
   const data = useLoaderData() as Methods;
   const { counts, headline } = data;
+  useDocumentTitle("Methods");
 
   return (
     <div className={styles.page}>

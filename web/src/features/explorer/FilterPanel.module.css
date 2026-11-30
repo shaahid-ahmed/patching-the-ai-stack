@@ -90,8 +90,9 @@
 }
 
 /* A value that would return nothing is dimmed rather than hidden, so the
-   reader can see the whole vocabulary of the dataset. */
-.option[data-empty="true"] { opacity: 0.4; }
+   reader can see the whole vocabulary of the dataset. It is still a control,
+   so it stays readable (about 5:1). */
+.option[data-empty="true"] { opacity: 0.75; }
 
 .checkbox {
   flex: none;
@@ -141,14 +142,17 @@
 }
 
 .reset {
+  min-block-size: 1.5rem;
   align-self: flex-start;
   font: inherit;
   font-size: var(--t-caption);
   color: var(--color-text-secondary);
   background: none;
   border: 0;
-  border-block-end: 1px solid var(--color-border-strong);
-  padding: 0 0 1px;
+  padding: 0;
+  text-decoration: underline;
+  text-decoration-color: var(--color-border-strong);
+  text-underline-offset: 0.35em;
   cursor: pointer;
 }
 
@@ -166,4 +170,30 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Touch: full-size rows, controls a thumb can hit, and 16px text so a phone
+ * does not zoom in on focus. Lists run their full length rather than nesting
+ * a second scroll inside the sheet. */
+@media (pointer: coarse) {
+  .option {
+    align-items: center;
+    min-block-size: 2.75rem;
+  }
+
+  .checkbox {
+    inline-size: 1.15rem;
+    block-size: 1.15rem;
+    translate: none;
+  }
+
+  .options { max-block-size: none; }
+
+  .search,
+  .rangeField select {
+    min-block-size: 2.75rem;
+    font-size: var(--t-body-sm);
+  }
+
+  .reset { min-block-size: 2.75rem; }
 }

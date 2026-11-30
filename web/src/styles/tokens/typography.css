@@ -61,7 +61,9 @@
 
   /* 18px x 1.65 = 30px. Every vertical gap in prose is a multiple of this. */
   --rhythm: 1.875rem;
-  --measure: 68ch;
+  /* Newsreader's "0" is wider than its average letter, so 57ch sets about 75
+   * characters to the line. */
+  --measure: 57ch;
   --measure-narrow: 52ch;
 }
 

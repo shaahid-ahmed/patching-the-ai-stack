@@ -16,10 +16,14 @@ import { useId, useMemo, useState } from "react";
 import { ChartFrame, type DataTable } from "@/charts/ChartFrame";
 import { chrome, severityColor, token } from "@/charts/tokens";
 import { useChartSize, useIsNarrow } from "@/charts/useChartSize";
-import type { PackageDetail } from "@/data/types";
-import { count, date as formatDate, gapPhrase } from "@/lib/format";
+import type { PackageDetail, Severity } from "@/data/types";
+import { count, date as formatDate, gapPhrase, titleCase } from "@/lib/format";
+import { rowKey } from "@/lib/rowKey";
 
 const MONTH_MS = 1000 * 60 * 60 * 24 * 30.4375;
+/** Time runs down the page on a phone, so the chart needs height to run in. */
+const NARROW_HEIGHT = 460;
+const SEVERITIES: Severity[] = ["critical", "high", "medium", "low"];
 
 interface Bin {
   start: number;
@@ -31,9 +35,16 @@ function monthKey(ms: number): number {
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1);
 }
 
+function nextMonth(ms: number): number {
+  const d = new Date(ms);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);
+}
+
 export function PackageTimeline({ data }: { data: PackageDetail }) {
-  const { ref, width, height, ready } = useChartSize(0.4, 260, 380);
+  const size = useChartSize(0.4, 260, 380);
+  const { ref, width, ready } = size;
   const narrow = useIsNarrow(width);
+  const height = narrow ? NARROW_HEIGHT : size.height;
   const clipId = useId();
   const [hovered, setHovered] = useState<string | null>(null);
 
@@ -155,10 +166,21 @@ export function PackageTimeline({ data }: { data: PackageDetail }) {
       ? { x: pad + crossValue, y: 18 + mainValue }
       : { x: pad + mainValue, y: 16 + crossValue };
 
-  const binWidth = Math.max(
-    2,
-    (mainLength / Math.max(1, model.bins.length)) * 0.8,
+  const clampMain = (value: number) => Math.max(0, Math.min(mainLength, value));
+
+  // The key lists only what this package's chart actually contains.
+  const drawn = data.advisories.filter(
+    (a) => Date.parse(a.published) >= model.domainStart,
   );
+  const severities = SEVERITIES.filter((severity) =>
+    drawn.some((a) => a.hasFix && a.severity === severity),
+  );
+  const anyUnfixed = drawn.some((a) => !a.hasFix);
+  const connected = drawn.filter(
+    (a) => a.fixDate && Date.parse(a.fixDate) >= model.domainStart,
+  );
+  const anyEarly = connected.some((a) => !(a.gap !== null && a.gap < 0));
+  const anyLate = connected.some((a) => a.gap !== null && a.gap < 0);
 
   return (
     <ChartFrame
@@ -177,6 +199,37 @@ export function PackageTimeline({ data }: { data: PackageDetail }) {
       note="Releases are binned by month; bar height is the number of releases that month. Advisory marks are coloured by severity."
       table={table}
     >
+      <ul className="chart-key">
+        {ready
+          ? severities.map((severity) => (
+              <li key={severity}>
+                <span
+                  className="chart-key-swatch chart-key-swatch--dot"
+                  style={{ background: severityColor(severity) }}
+                />
+                {titleCase(severity)}
+              </li>
+            ))
+          : null}
+        {anyUnfixed ? (
+          <li>
+            <span className="chart-key-swatch chart-key-swatch--ring" />
+            No fixed version
+          </li>
+        ) : null}
+        {anyEarly ? (
+          <li>
+            <span className="chart-key-swatch chart-key-swatch--before" />
+            Fix released first
+          </li>
+        ) : null}
+        {anyLate ? (
+          <li>
+            <span className="chart-key-swatch chart-key-swatch--after" />
+            Advisory published first
+          </li>
+        ) : null}
+      </ul>
       <div ref={ref}>
         {ready ? (
           <svg
@@ -221,7 +274,11 @@ export function PackageTimeline({ data }: { data: PackageDetail }) {
               {/* Release cadence */}
               {model.bins.map((bin) => {
                 const extent = (bin.releases / model.peak) * (laneGap * 0.55);
-                const base = place(toMain(bin.start), releaseLane);
+                const from = clampMain(toMain(bin.start));
+                const to = clampMain(toMain(nextMonth(bin.start)));
+                // A hairline between neighbouring months.
+                const binWidth = Math.max(1, to - from - 1);
+                const base = place(from, releaseLane);
                 return narrow ? (
                   <rect
                     key={bin.start}
@@ -274,7 +331,7 @@ export function PackageTimeline({ data }: { data: PackageDetail }) {
                   return null;
                 }
                 const at = place(toMain(published), advisoryLane);
-                const active = hovered === advisory.id;
+                const active = hovered === rowKey(advisory);
                 const fix = advisory.fixDate ? Date.parse(advisory.fixDate) : Number.NaN;
                 const hasConnector =
                   Number.isFinite(fix) && fix >= model.domainStart;
@@ -286,8 +343,8 @@ export function PackageTimeline({ data }: { data: PackageDetail }) {
 
                 return (
                   <g
-                    key={advisory.id}
-                    onPointerEnter={() => setHovered(advisory.id)}
+                    key={rowKey(advisory)}
+                    onPointerEnter={() => setHovered(rowKey(advisory))}
                     onPointerLeave={() => setHovered(null)}
                     opacity={hovered === null || active ? 1 : 0.3}
                     style={{ transition: "opacity var(--dur-1) var(--ease-micro)" }}
@@ -307,13 +364,15 @@ export function PackageTimeline({ data }: { data: PackageDetail }) {
                       cx={at.x}
                       cy={at.y}
                       r={active ? 6 : 4}
+                      // Unfixed is a ring, so it does not rely on telling
+                      // two reds apart.
                       fill={
                         advisory.hasFix
                           ? severityColor(advisory.severity)
-                          : unpatchedInk
+                          : colors!.surface
                       }
-                      stroke={colors!.surface}
-                      strokeWidth={1}
+                      stroke={advisory.hasFix ? colors!.surface : unpatchedInk}
+                      strokeWidth={advisory.hasFix ? 1 : 2}
                       style={{ transition: "r var(--dur-1) var(--ease-micro)" }}
                     >
                       <title>
@@ -326,20 +385,20 @@ export function PackageTimeline({ data }: { data: PackageDetail }) {
                 );
               })}
 
-              {/* Lane labels */}
+              {/* Lane labels. On a phone each sits above its own lane. */}
               <text
-                x={narrow ? width - 4 : pad}
-                y={narrow ? 12 : place(0, releaseLane).y - laneGap * 0.6 - 6}
-                textAnchor={narrow ? "end" : "start"}
+                x={narrow ? place(0, releaseLane).x : pad}
+                y={narrow ? 11 : place(0, releaseLane).y - laneGap * 0.6 - 6}
+                textAnchor={narrow ? "middle" : "start"}
                 className="chart-label"
                 fill={colors!.textSecondary}
               >
                 releases per month
               </text>
               <text
-                x={narrow ? width - 4 : pad}
-                y={narrow ? 26 : place(0, advisoryLane).y + 20}
-                textAnchor={narrow ? "end" : "start"}
+                x={narrow ? place(0, advisoryLane).x : pad}
+                y={narrow ? 11 : place(0, advisoryLane).y + 20}
+                textAnchor={narrow ? "middle" : "start"}
                 className="chart-label"
                 fill={colors!.textSecondary}
               >

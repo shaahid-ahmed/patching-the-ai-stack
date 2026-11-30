@@ -13,7 +13,9 @@
   display: flex;
   align-items: center;
   gap: 1.5rem;
-  padding: 0.75rem clamp(1rem, 4vw, 3rem);
+  /* A fixed height, which everything that sticks below the header relies on. */
+  block-size: var(--header-block-size);
+  padding-inline: clamp(1rem, 4vw, 3rem);
   background: color-mix(in srgb, var(--color-page) 88%, transparent);
   backdrop-filter: blur(8px);
   border-block-end: 1px solid var(--color-rule);
@@ -38,6 +40,8 @@
 }
 
 .link {
+  display: inline-flex;
+  align-items: center;
   color: var(--color-text-secondary);
   text-decoration: none;
   padding-block: 0.25rem;
@@ -48,12 +52,54 @@
 
 .link:hover { color: var(--color-text); }
 
+/* The destination is marked while its data is still on the way. */
+.link:global(.pending) {
+  color: var(--color-text);
+  border-block-end-color: var(--color-border-strong);
+}
+
 .link[aria-current="page"] {
   color: var(--color-text);
   border-block-end-color: var(--color-accent);
 }
 
 .main { flex: 1; }
+/* Focused only by script and the skip link; a ring around the page says nothing. */
+.main:focus { outline: none; }
+
+/* A thin bar along the header's lower edge while the next page loads. It waits
+ * a moment, so a fast navigation shows nothing. */
+.progress {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -1px;
+}
+
+.bar {
+  display: block;
+  block-size: 2px;
+  background: var(--color-accent);
+  transform-origin: left;
+  animation: grow 6s var(--ease-out) var(--dur-2) both;
+}
+
+@keyframes grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(0.9); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar { animation: none; }
+}
+
+.srOnly {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
 .footer {
   margin-block-start: calc(var(--rhythm) * 3);
@@ -115,4 +161,10 @@
 @media (max-width: 24rem) {
   .wordmark { font-size: 0.875rem; }
   .nav { gap: 0.65rem; font-size: 0.8125rem; }
+}
+
+@media (pointer: coarse) {
+  .link,
+  .wordmark { min-block-size: 2.75rem; }
+  .wordmark { line-height: 2.75rem; }
 }

@@ -8,7 +8,7 @@
 
 .table thead th {
   position: sticky;
-  inset-block-start: 3.1rem;
+  inset-block-start: var(--header-block-size);
   z-index: 5;
   background: var(--color-page);
   text-align: start;
@@ -24,6 +24,7 @@
 .table thead th.num { text-align: end; }
 
 .sortButton {
+  min-block-size: 1.5rem;
   font: inherit;
   color: inherit;
   background: none;
@@ -62,10 +63,22 @@
 .row:hover { background: var(--color-hover); }
 .row[data-open="true"] { background: var(--color-selected); }
 
-.row:focus-visible {
+/* The whole row shows the focus of the button inside it. */
+.row:has(.rowButton:focus-visible) {
   outline: 2px solid var(--color-focus);
   outline-offset: -2px;
 }
+
+.rowButton {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 1.5rem;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.rowButton:focus-visible { outline: none; }
 
 .detailRow > td {
   padding: 0 0 0 0;
@@ -92,8 +105,15 @@
   text-transform: capitalize;
 }
 
-.severity[data-severity="low"] { background: var(--color-severity-low); }
-.severity[data-severity="medium"] { background: var(--color-severity-medium); }
+/* Dark ink only reaches 4.0:1 on the two dim steps, so they take light ink. */
+.severity[data-severity="low"] {
+  background: var(--color-severity-low);
+  color: var(--color-severity-ink-light);
+}
+.severity[data-severity="medium"] {
+  background: var(--color-severity-medium);
+  color: var(--color-severity-ink-light);
+}
 .severity[data-severity="high"] { background: var(--color-severity-high); }
 .severity[data-severity="critical"] { background: var(--color-severity-critical); }
 
@@ -101,10 +121,17 @@ td[data-direction="before"] { color: var(--color-gap-before); }
 td[data-direction="after"] { color: var(--color-gap-after); font-weight: var(--fw-semibold); }
 td[data-direction="none"] { color: var(--color-unpatched); }
 
+/* Takes whatever width the other columns leave, and never asks for more: a
+ * one-line summary would otherwise push the table wider than the screen. */
 .summaryCell {
+  inline-size: 100%;
+  max-inline-size: 0;
+  min-inline-size: 8rem;
   color: var(--color-text-secondary);
-  max-inline-size: 42ch;
+  overflow-wrap: anywhere;
 }
+
+.row > td.num { white-space: nowrap; }
 
 /* Single-line truncation with a real ellipsis. -webkit-line-clamp does not
  * reliably produce one inside a table cell, so the summary was being sliced
@@ -223,4 +250,42 @@ td[data-direction="none"] { color: var(--color-unpatched); }
   line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.feed:empty { display: none; }
+
+.more {
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  margin-block-start: var(--rhythm);
+  font: inherit;
+  font-family: var(--ff-ui);
+  font-size: var(--t-caption);
+  font-weight: var(--fw-semibold);
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.more:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 44rem) {
+  /* Outside the table there is no UI face to inherit. */
+  .band {
+    flex-wrap: wrap;
+    min-block-size: 2.75rem;
+    font-family: var(--ff-ui);
+    font-size: var(--t-data-table);
+  }
+  .bandStats { margin-inline-start: 0; flex-basis: 100%; }
+}
+
+@media (pointer: coarse) {
+  .sortButton,
+  .rowButton { min-block-size: 2.75rem; }
 }

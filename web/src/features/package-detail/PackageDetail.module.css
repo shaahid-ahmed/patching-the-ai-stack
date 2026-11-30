@@ -71,7 +71,7 @@
 
 .columns {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
   gap: var(--rhythm) calc(var(--rhythm) * 1.5);
 }
 
@@ -88,7 +88,7 @@
 
 .barRow {
   display: grid;
-  grid-template-columns: minmax(7rem, auto) 1fr 2.5rem;
+  grid-template-columns: minmax(7rem, 45%) minmax(2rem, 1fr) 2.5rem;
   align-items: center;
   gap: 0.75rem;
   padding-block: 0.3rem;
@@ -104,6 +104,7 @@
 }
 
 .barFill {
+  display: block;
   block-size: 100%;
   border-radius: 999px;
   transition: inline-size var(--dur-3) var(--ease-data);
@@ -122,7 +123,7 @@
 .itemButton {
   inline-size: 100%;
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 0.5rem 1rem;
   padding: 0.85rem 0.25rem;
@@ -150,6 +151,7 @@
 }
 
 .itemTitle {
+  overflow-wrap: anywhere;
   font-family: var(--ff-body);
   font-size: var(--t-body-sm);
   line-height: 1.4;
@@ -163,6 +165,7 @@
   color: var(--color-text-muted);
   margin-block-start: 0.25rem;
   font-variant-numeric: tabular-nums lining-nums;
+  overflow-wrap: anywhere;
 }
 
 .itemGap {
@@ -180,14 +183,6 @@
 .panel {
   padding: 0 0.25rem calc(var(--rhythm) * 0.75);
   max-inline-size: var(--measure);
-}
-
-.panel p {
-  font-family: var(--ff-body);
-  font-size: var(--t-body-sm);
-  line-height: var(--lh-body-sm);
-  color: var(--color-text-secondary);
-  margin: 0 0 0.75rem;
 }
 
 .meta {
@@ -217,13 +212,24 @@
   font-size: var(--t-caption);
 }
 
-.pager a { color: var(--color-text-secondary); text-decoration: none; }
+.pager a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2rem;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+}
 .pager a:hover { color: var(--color-text); }
 .pager code { font-family: var(--ff-mono); }
 
 @media (max-width: 34rem) {
-  .itemButton { grid-template-columns: auto 1fr; }
+  .itemButton { grid-template-columns: auto minmax(0, 1fr); }
   .itemGap { grid-column: 2; }
+}
+
+/* 27: a finger needs a bigger target than a pointer does. */
+@media (pointer: coarse) {
+  .pager a { min-block-size: 2.75rem; }
 }
 
 /* Separators drawn in CSS so the facts wrap as one sentence rather than as a

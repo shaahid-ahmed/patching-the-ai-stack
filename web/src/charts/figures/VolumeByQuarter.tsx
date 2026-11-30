@@ -213,7 +213,8 @@ export function VolumeByQuarter({ data }: { data: FigureQ1 }) {
                       {!narrow && (bar.quarter === peakQuarter.quarter || bar.partial) ? (
                         <text
                           x={bar.x}
-                          y={(projectedTop ?? barTop) - 8}
+                          // On the observed bar, never on the projection.
+                          y={barTop - 8}
                           textAnchor="middle"
                           className="chart-label"
                           fill={colors!.textSecondary}

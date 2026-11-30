@@ -10,7 +10,7 @@
  * points cannot clear the colour-blindness floors, and the package name is a
  * better label than a swatch, so every point is labelled directly.
  */
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 
 import { ChartFrame, type DataTable } from "@/charts/ChartFrame";
 import {
@@ -26,6 +26,8 @@ import { useChartSize, useIsNarrow } from "@/charts/useChartSize";
 import { useInView } from "@/charts/useInView";
 import type { FigureQ4 } from "@/data/types";
 import { count, days, spell, NO_VALUE } from "@/lib/format";
+
+import styles from "./ReleasePace.module.css";
 
 type SortKey = "package" | "releases_per_year" | "median_gap";
 
@@ -50,6 +52,7 @@ export function ReleasePace({ data }: { data: FigureQ4 }) {
   const { ref, width, height, ready } = useChartSize(0.62, 300, 460);
   const { ref: viewRef, inView } = useInView<HTMLDivElement>();
   const narrow = useIsNarrow(width);
+  const clipId = useId();
   const [hovered, setHovered] = useState<string | null>(null);
   const [sort, setSort] = useState<SortKey>("releases_per_year");
   const [ascending, setAscending] = useState(false);
@@ -60,7 +63,8 @@ export function ReleasePace({ data }: { data: FigureQ4 }) {
   );
   const omitted = data.packages.length - plotted.length;
 
-  const margin = { ...MARGIN, left: 52, right: 28, top: 24 };
+  // Room above and below for the two axis captions.
+  const margin = { ...MARGIN, left: 52, right: 28, top: 38, bottom: 50 };
   const plotWidth = Math.max(0, width - margin.left - margin.right);
   const plotHeight = Math.max(0, height - margin.top - margin.bottom);
 
@@ -231,43 +235,25 @@ export function ReleasePace({ data }: { data: FigureQ4 }) {
           ) : narrow ? (
             // Sixteen directly-labelled points cannot be legible at 390px, so
             // the chart becomes the thing a reader can actually use there.
-            <div style={{ overflowX: "auto" }}>
-              <p
-                style={{
-                  margin: "0 0 0.5rem",
-                  fontFamily: "var(--ff-ui)",
-                  fontSize: "var(--t-chart-label)",
-                  color: "var(--color-text-muted)",
-                }}
-              >
-                Tap a column heading to sort.
+            <div className={styles.scroll}>
+              <p className={styles.hint}>
+                Median gap is the days a fix preceded the advisory; negative
+                means the advisory came first. Tap a column heading to sort.
               </p>
-              <table
-                style={{
-                  width: "100%",
-                  borderCollapse: "collapse",
-                  fontFamily: "var(--ff-ui)",
-                  fontSize: "var(--t-data-table)",
-                  fontVariantNumeric: "tabular-nums lining-nums",
-                }}
-              >
+              <table className={styles.table}>
                 <thead>
                   <tr>
                     {(
                       [
                         ["package", "Package", false],
                         ["releases_per_year", "Releases/yr", true],
-                        ["median_gap", "Median gap", true],
+                        ["median_gap", "Median gap, days", true],
                       ] as [SortKey, string, boolean][]
                     ).map(([key, label, numeric]) => (
                       <th
                         key={key}
                         scope="col"
-                        style={{
-                          textAlign: numeric ? "end" : "start",
-                          padding: "0.35rem 0.5rem 0.35rem 0",
-                          borderBottom: "1px solid var(--color-rule)",
-                        }}
+                        className={numeric ? styles.num : undefined}
                         aria-sort={
                           sort === key
                             ? ascending
@@ -278,15 +264,8 @@ export function ReleasePace({ data }: { data: FigureQ4 }) {
                       >
                         <button
                           type="button"
+                          className={styles.sort}
                           onClick={() => toggleSort(key)}
-                          style={{
-                            background: "none",
-                            border: 0,
-                            padding: 0,
-                            font: "inherit",
-                            color: "var(--color-text-secondary)",
-                            cursor: "pointer",
-                          }}
                         >
                           {label}
                           {sort === key ? (ascending ? " ↑" : " ↓") : ""}
@@ -298,31 +277,9 @@ export function ReleasePace({ data }: { data: FigureQ4 }) {
                 <tbody>
                   {sorted.map((row) => (
                     <tr key={row.package}>
-                      <td
-                        style={{
-                          padding: "0.35rem 0.5rem 0.35rem 0",
-                          borderBottom: "1px solid var(--color-rule)",
-                          fontFamily: "var(--ff-mono)",
-                        }}
-                      >
-                        {row.package}
-                      </td>
-                      <td
-                        style={{
-                          textAlign: "end",
-                          padding: "0.35rem 0.5rem 0.35rem 0",
-                          borderBottom: "1px solid var(--color-rule)",
-                        }}
-                      >
-                        {row.releases_per_year}
-                      </td>
-                      <td
-                        style={{
-                          textAlign: "end",
-                          padding: "0.35rem 0.5rem 0.35rem 0",
-                          borderBottom: "1px solid var(--color-rule)",
-                        }}
-                      >
+                      <td className={styles.name}>{row.package}</td>
+                      <td className={styles.num}>{row.releases_per_year}</td>
+                      <td className={styles.num}>
                         {row.median_gap === null ? NO_VALUE : days(row.median_gap)}
                       </td>
                     </tr>
@@ -338,7 +295,7 @@ export function ReleasePace({ data }: { data: FigureQ4 }) {
               aria-label="Release pace against median fix-to-disclosure gap"
             >
               <defs>
-                <clipPath id="release-pace-clip">
+                <clipPath id={clipId}>
                   <rect x={0} y={0} width={plotWidth} height={plotHeight} />
                 </clipPath>
               </defs>
@@ -360,7 +317,7 @@ export function ReleasePace({ data }: { data: FigureQ4 }) {
                 />
 
                 {/* Two hundred resamples instead of one confident line. */}
-                <g clipPath="url(#release-pace-clip)" aria-hidden="true">
+                <g clipPath={`url(#${clipId})`} aria-hidden="true">
                   {data.bootstrap.map((line, index) => (
                     <line
                       key={index}
@@ -435,6 +392,23 @@ export function ReleasePace({ data }: { data: FigureQ4 }) {
                   stroke={colors!.baseline}
                   shapeRendering="crispEdges"
                 />
+                <text
+                  x={8 - margin.left}
+                  y={-20}
+                  className="chart-label"
+                  fill={colors!.textSecondary}
+                >
+                  median days the fix preceded the advisory
+                </text>
+                <text
+                  x={plotWidth}
+                  y={plotHeight + 40}
+                  textAnchor="end"
+                  className="chart-label"
+                  fill={colors!.textSecondary}
+                >
+                  releases per year
+                </text>
                 <g transform={`translate(0,${plotHeight})`}>
                   <BottomAxis
                     color={colors!.axis}
@@ -450,19 +424,10 @@ export function ReleasePace({ data }: { data: FigureQ4 }) {
           )}
 
           {ready && !narrow ? (
-            <p
-              style={{
-                margin: "0.5rem 0 0",
-                maxInlineSize: "var(--measure-narrow)",
-                fontFamily: "var(--ff-ui)",
-                fontSize: "var(--t-chart-label)",
-                lineHeight: 1.45,
-                color: "var(--color-text-muted)",
-              }}
-            >
+            <p className={styles.method}>
               Each faint line is the same relationship refitted to a resample of
               the sixteen packages. They fan out because the slope is not
-              knowable at this sample size, a pattern this strong would appear
+              knowable at this sample size. A pattern this strong would appear
               about one time in {oddsInWords} by chance alone. Circle area is the number
               of advisories. No trend line is drawn here on purpose.
             </p>

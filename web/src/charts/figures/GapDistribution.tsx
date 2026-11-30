@@ -164,42 +164,6 @@ export function GapDistribution({ data }: { data: FigureQ3 }) {
                   labelAnchor="middle"
                 />
 
-                {points.map((point, index) => {
-                  const clamped = Math.max(
-                    DOMAIN_LOW - 1,
-                    Math.min(DOMAIN_HIGH + 1, point.gap),
-                  );
-                  const fill =
-                    Math.abs(point.gap) <= SAME_DAY_WINDOW
-                      ? same
-                      : point.gap > 0
-                        ? before
-                        : after;
-                  const active = hovered === point.id;
-                  return (
-                    <circle
-                      key={point.id}
-                      cx={geometry.scale(clamped)}
-                      cy={centre + jitter(point.id, bandHeight * 0.82)}
-                      r={active ? 5.5 : 3.5}
-                      fill={fill}
-                      stroke={colors!.surface}
-                      strokeWidth={1}
-                      opacity={inView ? (hovered === null || active ? 0.72 : 0.18) : 0}
-                      style={{
-                        transition: `opacity var(--dur-2) var(--ease-out) ${Math.min(
-                          index * 1.2,
-                          300,
-                        )}ms, r var(--dur-1) var(--ease-micro)`,
-                      }}
-                      onPointerEnter={() => setHovered(point.id)}
-                      onPointerLeave={() => setHovered(null)}
-                    >
-                      <title>{`${point.package}, ${gapPhrase(point.gap)}`}</title>
-                    </circle>
-                  );
-                })}
-
                 {/* Overflow stubs: every row stays on screen, with its count
                     readable, without compressing the axis. */}
                 {[
@@ -238,6 +202,42 @@ export function GapDistribution({ data }: { data: FigureQ3 }) {
                     </g>
                   ) : null,
                 )}
+
+                {points.map((point, index) => {
+                  const clamped = Math.max(
+                    DOMAIN_LOW - 1,
+                    Math.min(DOMAIN_HIGH + 1, point.gap),
+                  );
+                  const fill =
+                    Math.abs(point.gap) <= SAME_DAY_WINDOW
+                      ? same
+                      : point.gap > 0
+                        ? before
+                        : after;
+                  const active = hovered === point.id;
+                  return (
+                    <circle
+                      key={`${point.id}-${index}`}
+                      cx={geometry.scale(clamped)}
+                      cy={centre + jitter(point.id, bandHeight * 0.82)}
+                      r={active ? 5.5 : 3.5}
+                      fill={fill}
+                      stroke={colors!.surface}
+                      strokeWidth={1}
+                      opacity={inView ? (hovered === null || active ? 0.72 : 0.18) : 0}
+                      style={{
+                        transition: `opacity var(--dur-2) var(--ease-out) ${Math.min(
+                          index * 1.2,
+                          300,
+                        )}ms, r var(--dur-1) var(--ease-micro)`,
+                      }}
+                      onPointerEnter={() => setHovered(point.id)}
+                      onPointerLeave={() => setHovered(null)}
+                    >
+                      <title>{`${point.package}, ${gapPhrase(point.gap)}`}</title>
+                    </circle>
+                  );
+                })}
 
                 {/* The rows that have no gap because they have no fix. */}
                 <g transform={`translate(${plotWidth + STUB_GAP},0)`}>

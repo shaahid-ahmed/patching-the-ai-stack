@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { severityColor } from "@/charts/tokens";
 import type { Advisory } from "@/data/types";
@@ -9,7 +9,9 @@ import {
   gapPhrase,
   gapShort,
 } from "@/lib/format";
+import { rowKey } from "@/lib/rowKey";
 
+import { Markdown } from "./Markdown";
 import styles from "./PackageDetail.module.css";
 
 type Row = Advisory & { description: string };
@@ -22,20 +24,22 @@ function gapClass(advisory: Row): string {
 
 export function AdvisoryList({ advisories }: { advisories: Row[] }) {
   const [open, setOpen] = useState<string | null>(null);
+  const listId = useId();
 
   return (
     <ul className={styles.list}>
-      {advisories.map((advisory) => {
-        const isOpen = open === advisory.id;
-        const panelId = `advisory-${advisory.id}`;
+      {advisories.map((advisory, index) => {
+        const key = rowKey(advisory);
+        const isOpen = open === key;
+        const panelId = `${listId}-panel-${index}`;
         return (
-          <li key={advisory.id} className={styles.item}>
+          <li key={key} className={styles.item}>
             <button
               type="button"
               className={styles.itemButton}
               aria-expanded={isOpen}
-              aria-controls={panelId}
-              onClick={() => setOpen(isOpen ? null : advisory.id)}
+              aria-controls={isOpen ? panelId : undefined}
+              onClick={() => setOpen(isOpen ? null : key)}
             >
               <span
                 className={styles.sev}
@@ -49,7 +53,8 @@ export function AdvisoryList({ advisories }: { advisories: Row[] }) {
                   {advisory.severity}
                   {advisory.cvss !== null ? ` · CVSS ${advisory.cvss}` : ""} ·{" "}
                   {attackClassLabel(advisory.attackClass)}
-                  {advisory.aiSpecific ? " · AI-specific" : ""}
+                  {advisory.aiSpecific ? " · AI-specific" : ""} · affects{" "}
+                  {advisory.affected}
                 </span>
               </span>
               <span className={`${styles.itemGap} ${gapClass(advisory)}`}>
@@ -59,7 +64,7 @@ export function AdvisoryList({ advisories }: { advisories: Row[] }) {
 
             {isOpen ? (
               <div className={styles.panel} id={panelId}>
-                <p>{advisory.description}</p>
+                <Markdown source={advisory.description} />
                 <div className={styles.meta}>
                   <span>
                     Affected <code>{advisory.affected}</code>
