@@ -90,3 +90,14 @@
   color: var(--color-text-muted);
   margin-block-start: 0.6rem;
 }
+
+@media (pointer: coarse) {
+  .input { min-block-size: 2.75rem; }
+
+  .chip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 2.75rem;
+  }
+}

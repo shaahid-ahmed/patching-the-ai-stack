@@ -39,7 +39,7 @@
 
 .fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
   gap: 0.6rem 1.5rem;
   margin: 0 0 var(--rhythm);
 }
@@ -73,6 +73,11 @@
 .cwes { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; }
 
 .alarm { color: var(--color-unpatched); font-weight: var(--fw-semibold); }
+
+.links a {
+  display: inline-block;
+  padding-block: 0.3rem;
+}
 
 .links {
   display: flex;

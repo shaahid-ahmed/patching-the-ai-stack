@@ -1,0 +1,49 @@
+/* The phone form of the release-pace figure, and the note under the plot. */
+.scroll { overflow-x: auto; }
+
+.hint {
+  margin: 0 0 0.5rem;
+  font-family: var(--ff-ui);
+  font-size: var(--t-caption);
+  line-height: var(--lh-caption);
+  color: var(--color-text-muted);
+}
+
+.table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-family: var(--ff-ui);
+  font-size: var(--t-data-table);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.table th,
+.table td {
+  text-align: start;
+  padding: 0.35rem 0.5rem 0.35rem 0;
+  border-block-end: 1px solid var(--color-rule);
+}
+
+.table th { padding-block: 0; vertical-align: bottom; }
+
+.table .num { text-align: end; }
+
+.name { font-family: var(--ff-mono); }
+
+.sort {
+  min-block-size: 2.75rem;
+  padding: 0;
+  font: inherit;
+  text-align: inherit;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.method {
+  margin: 0.5rem 0 0;
+  max-inline-size: var(--measure-narrow);
+  font-family: var(--ff-ui);
+  font-size: var(--t-chart-label);
+  line-height: var(--lh-caption);
+  color: var(--color-text-muted);
+}

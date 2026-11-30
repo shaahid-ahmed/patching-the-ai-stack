@@ -36,6 +36,7 @@
   border: 0;
   color: var(--color-text-secondary);
   cursor: pointer;
+  min-block-size: 2.75rem;
   padding: 0.5rem;
 }
 

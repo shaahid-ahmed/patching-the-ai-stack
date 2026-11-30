@@ -10,7 +10,6 @@ import styles from "./HeroStrip.module.css";
 
 const LOW = -120;
 const HIGH = 240;
-const SAME_DAY = 3;
 
 function jitter(id: string, span: number): number {
   let hash = 0;
@@ -25,12 +24,11 @@ function jitter(id: string, span: number): number {
  */
 export function HeroStrip({ q3 }: { q3: FigureQ3 }) {
   const { ref, width, height, ready } = useChartSize(0.16, 120, 190);
-  const { ref: viewRef, inView } = useInView<HTMLDivElement>(0.2);
+  const { ref: viewRef, inView } = useInView<HTMLDivElement>();
 
   const colors = ready ? chrome() : null;
   const before = ready ? token("--color-gap-before") : "";
   const after = ready ? token("--color-gap-after") : "";
-  const same = ready ? token("--color-gap-same") : "";
 
   const scale = useMemo(() => {
     const pad = 8;
@@ -70,17 +68,12 @@ export function HeroStrip({ q3 }: { q3: FigureQ3 }) {
             </text>
             {q3.points.map((point, index) => (
               <circle
-                key={point.id}
+                key={`${point.id}-${index}`}
                 cx={scale(point.gap)}
                 cy={centre + jitter(point.id, height * 0.52)}
                 r={3}
-                fill={
-                  Math.abs(point.gap) <= SAME_DAY
-                    ? same
-                    : point.gap > 0
-                      ? before
-                      : after
-                }
+                // Two colours, split exactly where the legend below counts.
+                fill={point.gap < 0 ? after : before}
                 opacity={inView ? 0.65 : 0}
                 style={{
                   transition: `opacity var(--dur-3) var(--ease-out) ${Math.min(index * 1.1, 420)}ms`,

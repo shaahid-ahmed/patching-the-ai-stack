@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { Advisory } from "@/data/types";
 import { count, gapPhrase } from "@/lib/format";
+import { rowKey } from "@/lib/rowKey";
 
 import styles from "./GapStrip.module.css";
 
@@ -30,8 +31,9 @@ function jitter(id: string, span: number): number {
 
 interface Props {
   rows: Advisory[];
+  /** Row key of the open record. */
   selected: string | null;
-  onSelect: (id: string | null) => void;
+  onSelect: (key: string | null) => void;
 }
 
 export function GapStrip({ rows, selected, onSelect }: Props) {
@@ -67,7 +69,13 @@ export function GapStrip({ rows, selected, onSelect }: Props) {
   };
 
   const active = hovered ?? selected;
-  const activeRow = active ? rows.find((row) => row.id === active) ?? null : null;
+  const activeRow = active
+    ? rows.find((row) => rowKey(row) === active) ?? null
+    : null;
+
+  // Dots past either end sit on the edge, and the edge says so.
+  const clippedLow = withGap.some((row) => (row.gap as number) < DOMAIN_LOW);
+  const clippedHigh = withGap.some((row) => (row.gap as number) > DOMAIN_HIGH);
 
   return (
     <div className={styles.wrap} ref={wrap}>
@@ -95,18 +103,19 @@ export function GapStrip({ rows, selected, onSelect }: Props) {
               const gap = row.gap as number;
               const tone =
                 Math.abs(gap) <= SAME_DAY ? "same" : gap > 0 ? "before" : "after";
-              const isActive = active === row.id;
+              const key = rowKey(row);
+              const isActive = active === key;
               return (
                 <circle
-                  key={row.id}
+                  key={key}
                   cx={scale(gap)}
                   cy={centre + jitter(row.id, HEIGHT * 0.46)}
                   r={isActive ? 5 : 3}
                   className={`${styles.dot} ${styles[tone]}`}
                   data-dim={active !== null && !isActive ? "true" : undefined}
-                  onPointerEnter={() => setHovered(row.id)}
+                  onPointerEnter={() => setHovered(key)}
                   onPointerLeave={() => setHovered(null)}
-                  onClick={() => onSelect(selected === row.id ? null : row.id)}
+                  onClick={() => onSelect(selected === key ? null : key)}
                 >
                   <title>{`${row.package}, ${gapPhrase(row.gap)}`}</title>
                 </circle>
@@ -119,7 +128,7 @@ export function GapStrip({ rows, selected, onSelect }: Props) {
               className={styles.axisLabel}
               textAnchor="start"
             >
-              warned first
+              {clippedLow ? `warned first · ≤${DOMAIN_LOW}` : "warned first"}
             </text>
             <text
               x={plotWidth}
@@ -127,7 +136,7 @@ export function GapStrip({ rows, selected, onSelect }: Props) {
               className={styles.axisLabel}
               textAnchor="end"
             >
-              fixed first
+              {clippedHigh ? `fixed first · ≥${DOMAIN_HIGH}` : "fixed first"}
             </text>
 
             {noFix.length ? (

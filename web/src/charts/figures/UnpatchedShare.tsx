@@ -40,7 +40,11 @@ export function UnpatchedShare({ data }: { data: FigureQ5 }) {
     };
   }, [data.by_package]);
 
-  const labelWidth = narrow ? 124 : 168;
+  // Scales with the reader's text size, which the package names follow.
+  const textScale = ready
+    ? parseFloat(getComputedStyle(document.documentElement).fontSize) / 16
+    : 1;
+  const labelWidth = Math.round((narrow ? 138 : 168) * textScale);
   const countWidth = 46;
   const margin = { top: TOP_PADDING, right: countWidth + 8, bottom: AXIS_HEIGHT, left: labelWidth };
   const plotWidth = Math.max(60, width - margin.left - margin.right);

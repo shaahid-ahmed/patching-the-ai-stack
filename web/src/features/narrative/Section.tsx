@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import { useInView } from "@/charts/useInView";
 import styles from "./Narrative.module.css";
 
 interface Props {
@@ -11,20 +10,12 @@ interface Props {
 }
 
 /**
- * One section of the argument. Revealed once on first intersection and never
- * replayed, a reader scrolling back up sees finished content, and nothing
- * re-animates on a laptop driving a projector.
+ * One section of the argument. Its text is always visible; only the charts
+ * inside it draw in, once.
  */
 export function Section({ id, kicker, heading, children }: Props) {
-  const { ref, inView } = useInView<HTMLElement>(0.15);
   return (
-    <section
-      id={id}
-      ref={ref}
-      className={`${styles.section} ${styles.reveal}`}
-      data-revealed={inView ? "true" : "false"}
-      aria-labelledby={`${id}-heading`}
-    >
+    <section id={id} className={styles.section} aria-labelledby={`${id}-heading`}>
       <div className={styles.column}>
         <p className={styles.kicker}>{kicker}</p>
         <h2 id={`${id}-heading`} className={styles.heading}>

@@ -68,7 +68,13 @@ export function ChartFrame({
       </figcaption>
 
       <div id={tableId} className={showTable ? undefined : styles.sr}>
-        <div className={styles.tableWrap}>
+        {/* Scrolls only while shown, and is then reachable by keyboard. */}
+        <div
+          className={showTable ? styles.tableWrap : undefined}
+          tabIndex={showTable ? 0 : undefined}
+          role={showTable ? "region" : undefined}
+          aria-label={showTable ? table.caption : undefined}
+        >
         <table className={styles.table}>
           <caption>{table.caption}</caption>
           <thead>

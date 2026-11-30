@@ -29,7 +29,8 @@ silently drawing the wrong hue.
 
 ### Data scale 1, severity (ordered, 4 steps)
 `--color-severity-low`, `--color-severity-medium`, `--color-severity-high`,
-`--color-severity-critical`
+`--color-severity-critical`, plus `--color-severity-ink-light` for chip text on
+the two dim steps
 
 ### Data scale 2, package category (categorical, 4 classes)
 `--color-category-model-libraries`, `--color-category-application-frameworks`,

@@ -6,6 +6,17 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta name="color-scheme" content="dark" />
 
+    <!-- The headline face, fetched with the script so the first screen is not
+         drawn in a fallback and then shifted. Only this one: each preload
+         competes with the script and delays first content on a slow link. -->
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/node_modules/@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2"
+    />
+
     <title>Patching the AI stack</title>
     <meta
       name="description"

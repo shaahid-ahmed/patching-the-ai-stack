@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
-import { Link } from "react-router";
+import { useMemo, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router";
 
 import { packageNames } from "@/data/client";
+import { canonicalPackage } from "@/lib/packageName";
 
 import styles from "./PackageJump.module.css";
 
@@ -13,14 +14,27 @@ import styles from "./PackageJump.module.css";
 export function PackageJump() {
   const [query, setQuery] = useState("");
 
+  const navigate = useNavigate();
+
+  const needle = canonicalPackage(query);
   const matches = useMemo(() => {
-    const needle = query.trim().toLowerCase();
     if (!needle) return packageNames;
     return packageNames.filter((name) => name.includes(needle));
-  }, [query]);
+  }, [needle]);
+
+  // Enter opens the exact name, or the only match.
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    const target = matches.includes(needle)
+      ? needle
+      : needle && matches.length === 1
+        ? matches[0]
+        : undefined;
+    if (target) navigate(`/package/${target}`);
+  };
 
   return (
-    <div className={styles.wrap}>
+    <form className={styles.wrap} onSubmit={onSubmit} role="search">
       <label className={styles.label} htmlFor="package-jump">
         Look up a library
       </label>
@@ -29,6 +43,7 @@ export function PackageJump() {
         className={styles.input}
         type="search"
         autoComplete="off"
+        enterKeyHint="go"
         spellCheck={false}
         placeholder="transformers, langchain, vllm…"
         value={query}
@@ -51,6 +66,6 @@ export function PackageJump() {
           collected.
         </p>
       )}
-    </div>
+    </form>
   );
 }

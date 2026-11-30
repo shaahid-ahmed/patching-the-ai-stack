@@ -7,6 +7,7 @@
 import type { Advisory, CategoryId, Severity } from "@/data/types";
 import { severityRank } from "@/lib/format";
 import type { Filters, GroupKey, SortKey } from "./searchParams";
+import { rowKey } from "@/lib/rowKey";
 
 export interface FacetCounts {
   categories: Record<string, number>;
@@ -73,16 +74,11 @@ export function applyFilters(rows: Advisory[], filters: Filters): Advisory[] {
 const compare = (a: Advisory, b: Advisory, key: SortKey): number => {
   switch (key) {
     case "gap":
-      // Nulls are rows with no fix at all. They sort last in either direction
-      // rather than reading as a gap of zero.
-      if (a.gap === null && b.gap === null) return 0;
-      if (a.gap === null) return 1;
-      if (b.gap === null) return -1;
-      return a.gap - b.gap;
+      return (a.gap ?? 0) - (b.gap ?? 0);
     case "cvss":
-      return (a.cvss ?? -1) - (b.cvss ?? -1);
+      return (a.cvss ?? 0) - (b.cvss ?? 0);
     case "epss":
-      return (a.epss ?? -1) - (b.epss ?? -1);
+      return (a.epss ?? 0) - (b.epss ?? 0);
     case "package":
       return a.package.localeCompare(b.package);
     case "severity":
@@ -93,17 +89,24 @@ const compare = (a: Advisory, b: Advisory, key: SortKey): number => {
   }
 };
 
+const isMissing = (row: Advisory, key: SortKey): boolean =>
+  (key === "gap" || key === "cvss" || key === "epss") && row[key] === null;
+
 export function sortRows(
   rows: Advisory[],
   key: SortKey,
   direction: "asc" | "desc",
 ): Advisory[] {
   const sign = direction === "asc" ? 1 : -1;
-  // Stable tiebreak on id, so the same filters always produce the same order
-  // and a shared link shows the reader exactly what the sender saw.
+  // Stable tiebreak on the row key, so the same filters always produce the same
+  // order and a shared link shows the reader exactly what the sender saw.
   return [...rows].sort((a, b) => {
-    const result = compare(a, b, key);
-    return result !== 0 ? result * sign : a.id.localeCompare(b.id);
+    // A row with no value is not a small value: it goes last either way, so the
+    // direction must not be applied to it.
+    const missing = Number(isMissing(a, key)) - Number(isMissing(b, key));
+    if (missing !== 0) return missing;
+    const result = isMissing(a, key) ? 0 : compare(a, b, key);
+    return result !== 0 ? result * sign : rowKey(a).localeCompare(rowKey(b));
   });
 }
 
@@ -219,13 +222,20 @@ export function narrowestFacet(
     "ai",
     "fix",
     "query",
+    "yearFrom",
   ];
   let best: { facet: keyof Filters; removed: number } | null = null;
   for (const facet of candidates) {
-    const relaxed = {
-      ...filters,
-      [facet]: facet === "ai" || facet === "fix" ? "all" : facet === "query" ? "" : [],
-    } as Filters;
+    // The two year ends are one filter to a reader, so they lift together.
+    const relaxed = (
+      facet === "yearFrom"
+        ? { ...filters, yearFrom: null, yearTo: null }
+        : {
+            ...filters,
+            [facet]:
+              facet === "ai" || facet === "fix" ? "all" : facet === "query" ? "" : [],
+          }
+    ) as Filters;
     const gained = applyFilters(rows, relaxed).length;
     if (gained > 0 && (best === null || gained > best.removed)) {
       best = { facet, removed: gained };

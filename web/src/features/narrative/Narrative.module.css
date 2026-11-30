@@ -125,26 +125,14 @@
   max-inline-size: 44ch;
 }
 
-.reveal {
-  opacity: 0;
-  transform: translateY(16px);
-}
-
-.reveal[data-revealed="true"] {
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity var(--dur-4) var(--ease-out),
-    transform var(--dur-4) var(--ease-out);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .reveal { opacity: 1; transform: none; }
-}
-
 .ending {
   padding-block: clamp(3rem, 8vh, 5rem);
   border-block-start: 1px solid var(--color-rule);
+}
+
+.endingLinks a {
+  display: inline-block;
+  padding-block: 0.25rem;
 }
 
 .endingLinks {
