@@ -1,6 +1,6 @@
-/** The explorer: 454 advisories, filterable, sortable, groupable, linkable.
+/** The explorer: 456 advisories, filterable, sortable, groupable, linkable.
  *
- * The whole pipeline is a `useMemo` over an array of 454, microseconds, so
+ * The whole pipeline is a `useMemo` over an array of 456, microseconds, so
  * there is no virtualization, no index and no state library here. The URL is
  * the state; this component only reads it and renders.
  */

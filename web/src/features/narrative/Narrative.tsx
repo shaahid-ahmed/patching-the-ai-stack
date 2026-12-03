@@ -322,7 +322,9 @@ export function Narrative() {
           </p>
           <p>
             At sixteen points, a pattern this strong would turn up by chance
-            roughly one time in five. That is not a finding. Rather than draw a
+            roughly one time in{" "}
+            {q4.test.p_value ? spell(Math.round(1 / q4.test.p_value)) : "several"}.
+            That is not a finding. Rather than draw a
             trend line that would imply otherwise, the chart shows{" "}
             {count(q4.bootstrap.length)} bootstrap resamples of the same sixteen
             packages: the fan they make is the honest width of what this sample

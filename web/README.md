@@ -41,7 +41,7 @@ src/
   data/       types.ts, client.ts, manifest.json, the only place fetch() appears
   features/   one folder per thing a reader can do
     narrative/      the argument, in fixed order
-    explorer/       filter all 454 rows; URL is the only state
+    explorer/       filter all 456 rows; URL is the only state
     package-detail/ one of the 16 packages
     methods/        provenance and limitations
   lib/        framework-free helpers

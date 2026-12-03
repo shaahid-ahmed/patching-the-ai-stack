@@ -1,6 +1,6 @@
 /** Pure filtering, sorting and grouping. No React, no fetch, no DOM.
  *
- * 454 rows is small enough that this runs in well under a millisecond, which
+ * 456 rows is small enough that this runs in well under a millisecond, which
  * is why the explorer needs no virtualization, no memoized index and no state
  * library, the URL changes, this reruns, the table redraws.
  */
