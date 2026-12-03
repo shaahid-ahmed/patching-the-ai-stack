@@ -106,10 +106,11 @@ export function Narrative() {
             in any one of them reaches every application that installed it.
           </p>
           <p>
-            Across the sixteen libraries in this study, published security
-            advisories went from {count(q1.growth.from_count ?? 0)} in the first
-            quarter of {q1.growth.from_quarter?.slice(0, 4)} to{" "}
-            {count(q1.growth.to_count ?? 0)} in {q1.growth.to_quarter?.slice(0, 4)}, a {q1.growth.multiple}-fold rise. Some of that is real growth in
+            From January 1 to {q1.growth.through}, published security advisories
+            against the sixteen libraries in this study rose from{" "}
+            {count(q1.growth.from_count)} in {q1.growth.from_year} to{" "}
+            {count(q1.growth.to_count)} in {q1.growth.to_year}, about{" "}
+            {spell(Math.round(q1.growth.multiple ?? 0))}-fold. Some of that is real growth in
             the software itself: several of these projects barely existed in
             2022. Some of it is that more people are now looking, with better
             tools.
@@ -344,8 +345,8 @@ export function Narrative() {
             {days(Math.abs(torch?.median_gap ?? 0))} days <em>before</em> a fix
             exists; <code>langchain-core</code> releases{" "}
             {langchainCore?.releases_per_year} times a year and lands within{" "}
-            {days(langchainCore?.median_gap ?? 0)} day of disclosure. Cadence plainly helps, but
-            disclosure timing is a policy decision made by people, not a
+            {days(langchainCore?.median_gap ?? 0)} day of disclosure. Disclosure timing is
+            a policy decision made by people, not a
             mechanical consequence of how often a project cuts a release.
           </p>
         </Prose>

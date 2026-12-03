@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1, 
-  "generatedAt": "2026-12-03T15:51:34.305577+00:00", 
+  "generatedAt": "2026-12-03T16:06:14.431691+00:00", 
   "observedThrough": "2026-11-19T22:45:40+00:00", 
   "counts": {
     "rows": 456, 
@@ -24,7 +24,7 @@
   "labelsPreliminary": false, 
   "files": {
     "figures": {
-      "q1": "/data/fig-q1.06093af5.json", 
+      "q1": "/data/fig-q1.40c1baac.json", 
       "q2": "/data/fig-q2.2e241471.json", 
       "q3": "/data/fig-q3.c4a968d9.json", 
       "q4": "/data/fig-q4.d94a5113.json", 
@@ -49,6 +49,6 @@
       "vllm": "/data/detail/vllm.780dc7e6.json"
     }, 
     "advisories": "/data/advisories.e364c92e.json", 
-    "methods": "/data/methods.1909c19e.json"
+    "methods": "/data/methods.f6b8a5f2.json"
   }
 }

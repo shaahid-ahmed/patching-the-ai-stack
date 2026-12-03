@@ -55,6 +55,7 @@ def build(advisories: pd.DataFrame, releases: pd.DataFrame, label_sample) -> dic
 
     checked = 0
     agreement = None
+    class_matches = ai_matches = 0
     if label_sample is not None and "my_attack_class" in label_sample.columns:
         filled = label_sample.dropna(subset=["my_attack_class"])
         checked = int(len(filled))
@@ -62,6 +63,12 @@ def build(advisories: pd.DataFrame, releases: pd.DataFrame, label_sample) -> dic
             agreement = round(
                 float((filled["my_attack_class"] == filled["attack_class"]).mean()), 3
             )
+            class_matches = int((filled["my_attack_class"] == filled["attack_class"]).sum())
+
+            def flag(column: str):
+                return filled[column].astype(str).str.strip().str.lower()
+
+            ai_matches = int((flag("my_ai_specific") == flag("ai_specific")).sum())
 
     limitations = [
         {
@@ -95,8 +102,10 @@ def build(advisories: pd.DataFrame, releases: pd.DataFrame, label_sample) -> dic
                     else ""
                 )
                 + (
-                    f"A hand-check of {checked} advisories agrees with the automatic label "
-                    f"{agreement:.0%} of the time."
+                    f"In a hand check of {checked} advisories, the reviewer agreed with the "
+                    f"automatic attack class on {class_matches} and the AI-specific flag on "
+                    f"{ai_matches}. The automatic labels were visible during the check, "
+                    "which may raise agreement."
                     if agreement is not None
                     else "The 30-advisory hand-check has not been completed yet, so no agreement rate is reported."
                 )

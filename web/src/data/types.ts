@@ -99,10 +99,11 @@ export interface FigureQ1 {
   observed_through: string;
   categories: { id: CategoryId; label: string; blurb: string }[];
   growth: {
-    from_quarter: string | null;
-    from_count: number | null;
-    to_quarter: string | null;
-    to_count: number | null;
+    from_year: number;
+    from_count: number;
+    to_year: number;
+    to_count: number;
+    through: string;
     multiple: number | null;
   };
   note: string;

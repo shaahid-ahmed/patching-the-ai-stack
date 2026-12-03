@@ -64,8 +64,21 @@ def build(advisories: pd.DataFrame) -> dict:
             "ai_specific": int(sub["ai_specific"].sum()),
         })
 
-    complete = [r for r in rows if not r["partial"]]
-    first, last = (complete[0], complete[-1]) if len(complete) >= 2 else (None, None)
+    # Growth compares the same calendar window in the first and latest year,
+    # counting unique advisories, so a partial year is not set against a full one
+    # and one quiet quarter cannot set the baseline.
+    from_year = int(config.TIMELINE_START_QUARTER[:4])
+    to_year = observed_through.year
+    window_end = (observed_through.month, observed_through.day)
+
+    def same_period(year: int) -> int:
+        dates = advisories["published_date"]
+        in_window = (dates.dt.year == year) & pd.Series(
+            [(d.month, d.day) <= window_end for d in dates], index=dates.index
+        )
+        return int(advisories.loc[in_window, "advisory_id"].nunique())
+
+    from_count, to_count = same_period(from_year), same_period(to_year)
 
     return {
         "quarters": rows,
@@ -76,14 +89,12 @@ def build(advisories: pd.DataFrame) -> dict:
             for cid, c in config.CATEGORIES.items()
         ],
         "growth": {
-            "from_quarter": first["quarter"] if first else None,
-            "from_count": first["total"] if first else None,
-            "to_quarter": last["quarter"] if last else None,
-            "to_count": last["total"] if last else None,
-            "multiple": (
-                round(last["total"] / first["total"], 1)
-                if first and first["total"] else None
-            ),
+            "from_year": from_year,
+            "from_count": from_count,
+            "to_year": to_year,
+            "to_count": to_count,
+            "through": f"{observed_through:%B} {observed_through.day}",
+            "multiple": round(to_count / from_count, 1) if from_count else None,
         },
         "note": (
             "Counts are advisory-package rows. The final quarter is partial: "

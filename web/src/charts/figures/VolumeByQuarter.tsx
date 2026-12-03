@@ -102,7 +102,7 @@ export function VolumeByQuarter({ data }: { data: FigureQ1 }) {
     <ChartFrame
       title={
         growth.multiple
-          ? `Advisories against these libraries have multiplied ${growth.multiple}× since ${growth.from_quarter?.slice(0, 4)}`
+          ? `About ${Math.round(growth.multiple)}× more advisories in ${growth.to_year} than in ${growth.from_year}, January 1 to ${growth.through}`
           : "Advisories against these libraries are rising"
       }
       subtitle={`Advisory-package rows per quarter · ${count(
