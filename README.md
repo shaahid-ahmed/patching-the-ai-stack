@@ -1,15 +1,15 @@
 # Patching the AI stack
 
 How quickly do open-source AI libraries fix their security vulnerabilities, and
-what kinds of flaws dominate? An editorial data explorer built on 419 security
+what kinds of flaws dominate? An editorial data explorer built on 420 security
 advisories across 16 Python packages, 2022–2026.
 
 **Live site:** _add your Render URL here after the first deploy_
 
 ## The finding
 
-The median advisory was quietly patched **18.4 days** before it was published, users were protected before they were told to worry. But about **one in eight**
-went public while no fixed release existed, and **60 of 454** advisory-package
+The median advisory was quietly patched **18.5 days** before it was published, users were protected before they were told to worry. But about **one in eight**
+went public while no fixed release existed, and **60 of 456** advisory-package
 rows still have no patch at all.
 
 Advisories against these libraries rose seventeenfold between early 2023 and
@@ -32,8 +32,8 @@ first. Negative means users were warned about a flaw they could not yet escape.
 
 The site's `/methods` page carries the limitations in full, chiefly that an
 advisory's publication date is not the date the flaw was found, that the
-AI-specific labels currently come from a keyword fallback rather than a model
-pass, and that 16 packages is a small sample.
+attack-class and AI-specific labels come from a language model (Claude), checked
+by hand on a sample of 30, and that 16 packages is a small sample.
 
 ## Architecture
 
@@ -93,8 +93,9 @@ its state when someone opens the link cold.
 ## Re-running the enrichment
 
 Attack class and the AI-specific flag are assigned by a model, not by the
-advisory. The site currently ships the **keyword fallback**, which is crude and
-is labelled as preliminary on every chart that uses it.
+advisory. The site currently ships labels from Claude (`claude-haiku-5-5`),
+checked by hand on a sample of 30. Any advisory a provider declines falls back
+to a crude keyword label and is flagged as preliminary.
 
 Put your key in `.env` at the repository root. It is gitignored, and the
 pipeline reads it automatically; nothing needs exporting.
