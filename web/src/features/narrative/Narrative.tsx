@@ -107,13 +107,18 @@ export function Narrative() {
           </p>
           <p>
             From January 1 to {q1.growth.through}, published security advisories
-            against the sixteen libraries in this study rose from{" "}
-            {count(q1.growth.from_count)} in {q1.growth.from_year} to{" "}
-            {count(q1.growth.to_count)} in {q1.growth.to_year}, about{" "}
-            {spell(Math.round(q1.growth.multiple ?? 0))}-fold. Some of that is real growth in
-            the software itself: several of these projects barely existed in
-            2022. Some of it is that more people are now looking, with better
-            tools.
+            against the {spell(q1.growth.established_packages)} packages in this
+            study that were on PyPI before {q1.growth.from_year} rose from{" "}
+            {count(q1.growth.established_from_count)} in {q1.growth.from_year} to{" "}
+            {count(q1.growth.established_to_count)} in {q1.growth.to_year}. Across
+            all {spell(q1.growth.packages)} the count went from{" "}
+            {count(q1.growth.from_count)} to {count(q1.growth.to_count)}, but that
+            is not a like-for-like comparison: the other{" "}
+            {spell(q1.growth.packages - q1.growth.established_packages)} first
+            appeared on PyPI in {q1.growth.from_year} or later, some of them split
+            out of older projects. Some of the rise may be real growth in
+            vulnerable code. Some of it is that more people are now looking, with
+            better tools.
           </p>
         </Prose>
 

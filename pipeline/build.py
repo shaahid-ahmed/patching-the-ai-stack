@@ -67,7 +67,7 @@ def main(argv: list[str] | None = None) -> int:
     (out_dir / "detail").mkdir(parents=True, exist_ok=True)
 
     figures = {
-        "q1": q1_volume.build(advisories),
+        "q1": q1_volume.build(advisories, releases),
         "q2": q2_classes.build(advisories),
         "q3": q3_gap.build(advisories),
         "q4": q4_pace.build(advisories, releases),

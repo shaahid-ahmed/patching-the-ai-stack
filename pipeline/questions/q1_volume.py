@@ -22,7 +22,7 @@ def _quarter_end(quarter: str) -> pd.Timestamp:
     return _quarter_start(quarter) + pd.offsets.QuarterEnd(0)
 
 
-def build(advisories: pd.DataFrame) -> dict:
+def build(advisories: pd.DataFrame, releases: pd.DataFrame) -> dict:
     observed_through = advisories["published_date"].max()
 
     quarters = sorted(advisories["published_quarter"].dropna().unique())
@@ -71,11 +71,19 @@ def build(advisories: pd.DataFrame) -> dict:
     to_year = observed_through.year
     window_end = (observed_through.month, observed_through.day)
 
-    def same_period(year: int) -> int:
+    # Several packages were not on PyPI when the window opens, so the whole-set
+    # comparison is not like for like. Report the older packages separately.
+    first_release = releases.groupby("package")["release_date"].min()
+    cutoff = pd.Timestamp(year=from_year, month=1, day=1, tz="UTC")
+    established = set(first_release[first_release < cutoff].index)
+
+    def same_period(year: int, packages: set | None = None) -> int:
         dates = advisories["published_date"]
         in_window = (dates.dt.year == year) & pd.Series(
             [(d.month, d.day) <= window_end for d in dates], index=dates.index
         )
+        if packages is not None:
+            in_window &= advisories["package"].isin(packages)
         return int(advisories.loc[in_window, "advisory_id"].nunique())
 
     from_count, to_count = same_period(from_year), same_period(to_year)
@@ -94,7 +102,10 @@ def build(advisories: pd.DataFrame) -> dict:
             "to_year": to_year,
             "to_count": to_count,
             "through": f"{observed_through:%B} {observed_through.day}",
-            "multiple": round(to_count / from_count, 1) if from_count else None,
+            "packages": int(advisories["package"].nunique()),
+            "established_packages": len(established),
+            "established_from_count": same_period(from_year, established),
+            "established_to_count": same_period(to_year, established),
         },
         "note": (
             "Counts are advisory-package rows. The final quarter is partial: "

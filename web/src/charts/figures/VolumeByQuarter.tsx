@@ -100,14 +100,10 @@ export function VolumeByQuarter({ data }: { data: FigureQ1 }) {
 
   return (
     <ChartFrame
-      title={
-        growth.multiple
-          ? `About ${Math.round(growth.multiple)}× more advisories in ${growth.to_year} than in ${growth.from_year}, January 1 to ${growth.through}`
-          : "Advisories against these libraries are rising"
-      }
-      subtitle={`Advisory-package rows per quarter · ${count(
+      title={`Advisories rose from ${count(growth.established_from_count)} to ${count(growth.established_to_count)} in the ${growth.established_packages} packages on PyPI before ${growth.from_year}`}
+      subtitle={`January 1 to ${growth.through}, ${growth.from_year} against ${growth.to_year}. All ${growth.packages} packages: ${count(growth.from_count)} to ${count(growth.to_count)}. Chart shows advisory-package rows per quarter for all packages, ${count(
         data.quarters.reduce((sum, q) => sum + q.total, 0),
-      )} rows across ${data.categories.length} categories`}
+      )} in total`}
       note={data.note}
       table={table}
     >

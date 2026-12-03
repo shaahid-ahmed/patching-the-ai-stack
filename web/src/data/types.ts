@@ -104,7 +104,10 @@ export interface FigureQ1 {
     to_year: number;
     to_count: number;
     through: string;
-    multiple: number | null;
+    packages: number;
+    established_packages: number;
+    established_from_count: number;
+    established_to_count: number;
   };
   note: string;
 }
