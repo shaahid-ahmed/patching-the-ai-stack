@@ -4,8 +4,8 @@ How quickly do open-source AI libraries fix their security vulnerabilities, and
 what kinds of flaws dominate? An editorial data explorer built on 420 security
 advisories across 16 Python packages, 2022–2026.
 
-**Live site:** _add your Render URL here after the first deploy_
-
+**Live site:** [Patch The AI Stack
+](https://patching-the-ai-stack.onrender.com/)
 ## The finding
 
 The median advisory was quietly patched **18.5 days** before it was published, users were protected before they were told to worry. But about **one in eight**
